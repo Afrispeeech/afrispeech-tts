@@ -24,3 +24,12 @@ Add `configs/`, `scripts/`, `docs/`, and small data manifests as implementations
 ## Licensing
 
 Project licensing remains to be selected. Upstream code, models, and datasets retain their respective terms.
+
+## Source workspace
+
+Upstream YarnGPT, Pocket TTS, and MMS/VITS implementations are available as
+pinned submodules in `third_party/`. See [source setup](third_party/README.md)
+for cloning instructions, HiPerGator paths, and model-cache details.
+
+This source setup does not establish a working training environment or verified
+inference. No Afrispeech model checkpoint has been trained yet.

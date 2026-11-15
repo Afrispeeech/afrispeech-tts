@@ -19,3 +19,9 @@ data/processed/
 *.ckpt
 *.pt
 *.pth
+
+# Local model assets and machine-specific configuration
+/models/
+/cache/
+/.venv-*/
+/configs/*.local.json
