@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "initial_source": "naijavoices-extracted",
+  "languages": {"yoruba": "yor", "igbo": "ibo", "hausa": "hau"},
+  "metadata_relative_path": "extracted/{language}/metadata.csv",
+  "audio_relative_path": "extracted/{language}/audio",
+  "delimiter": "|",
+  "required_columns": ["filename", "text", "speaker_id", "duration_sec"],
+  "declared_license": "CC-BY-NC-SA-4.0; consult source terms and any applicable permissions",
+  "tone_annotation_status": "unverified",
+  "audio_validation_status": "pending",
+  "note": "Descriptive source catalog; pass actual paths and duration limits explicitly to the CLI."
+}

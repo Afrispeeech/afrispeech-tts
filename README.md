@@ -106,3 +106,16 @@ for cloning instructions, HiPerGator paths, and model-cache details.
 
 This source setup does not establish a working training environment or verified
 inference. No Afrispeech model checkpoint has been trained yet.
+
+## Data preparation
+
+The first data-preparation tools support extracted NaijaVoices Yoruba, Igbo, and
+Hausa. They preserve raw text and diacritics, validate metadata, create
+speaker-separated manifests, and check evaluation prompt overlap. A separate
+seeded audio-header sample checks file access and duration metadata.
+
+See [stage 1 instructions](docs/DATA_PREPARATION.md). These checks do not certify
+audio quality, transcript alignment, or tone accuracy. Prepared artifacts stay
+on HiPerGator outside Git.
+
+Initial run: [Yoruba metadata preparation results](docs/YORUBA_DATA_PREPARATION_2026-11-18.md).
