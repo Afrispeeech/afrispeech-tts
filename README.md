@@ -129,3 +129,5 @@ certify training readiness or change source audio.
 
 See [audit instructions](docs/AUDIO_AUDIT.md) and
 [the November 23 progress report](docs/STAGE2_PROGRESS_2026-11-23.md).
+
+Latest: [completed Yoruba audio audit](docs/YORUBA_AUDIO_AUDIT_RESULTS.md).

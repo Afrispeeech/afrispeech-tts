@@ -52,3 +52,9 @@ labels; the code does not certify tone correctness. See [audit methodology](AUDI
 
 Only code and aggregate reports are published. Per-record audits, transcripts,
 recordings, environments, and SQLite indexes remain on HiPerGator outside Git.
+
+## Full audit completion
+
+The audit and merge have now completed. See the
+[completed Yoruba audit results](YORUBA_AUDIO_AUDIT_RESULTS.md) for coverage,
+read/decode failures, duplicate findings, and review flags.
