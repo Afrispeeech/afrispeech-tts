@@ -119,3 +119,13 @@ audio quality, transcript alignment, or tone accuracy. Prepared artifacts stay
 on HiPerGator outside Git.
 
 Initial run: [Yoruba metadata preparation results](docs/YORUBA_DATA_PREPARATION_2026-11-18.md).
+
+## Audio decoding and native review
+
+Stage-two tools read complete recordings, measure levels and low-level sections,
+audit exact decoded-signal duplicates, and verify full shard coverage. Native
+review packs leave linguistic judgments unset. These tools do not automatically
+certify training readiness or change source audio.
+
+See [audit instructions](docs/AUDIO_AUDIT.md) and
+[the November 23 progress report](docs/STAGE2_PROGRESS_2026-11-23.md).
