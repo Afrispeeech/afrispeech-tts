@@ -8,7 +8,7 @@ Build and evaluate speech synthesis for Nigerian English, Nigerian Pidgin, Yorù
 
 ## Status
 
-Project scaffold. No trainer, selected architecture, trained checkpoints, or verified language support is released yet.
+Yoruba data preparation and the first unmodified MMS inference baseline are complete. A 90-recording transcript/tone review pack is ready. No Afrispeech model has been trained; native review and selection of a compatible fine-tuning implementation are pending.
 
 ## Initial milestones
 
@@ -135,3 +135,6 @@ Latest: [completed Yoruba audio audit](docs/YORUBA_AUDIO_AUDIT_RESULTS.md).
 Duplicate follow-up: [speaker/transcript label comparison](docs/DUPLICATE_LABEL_REVIEW.md).
 
 Latest candidate data: [Yoruba selection results and quality review](docs/YORUBA_CANDIDATE_RESULTS.md).
+
+Latest completed stage: [native review pack and MMS reference baseline](docs/NATIVE_REVIEW_AND_BASELINE.md).
+Latest candidate version: [applied listening review](docs/YORUBA_QUALITY_REVIEW_RESULTS.md).
