@@ -133,3 +133,5 @@ See [audit instructions](docs/AUDIO_AUDIT.md) and
 Latest: [completed Yoruba audio audit](docs/YORUBA_AUDIO_AUDIT_RESULTS.md).
 
 Duplicate follow-up: [speaker/transcript label comparison](docs/DUPLICATE_LABEL_REVIEW.md).
+
+Latest candidate data: [Yoruba selection results and quality review](docs/YORUBA_CANDIDATE_RESULTS.md).
