@@ -61,3 +61,5 @@ and obtain native-speaker transcript/tone judgments. Full audio decoding for
 Igbo and Hausa and a cross-language leakage check are still pending. No baseline
 model training has started. Audio files, transcripts, and per-record results are
 not uploaded to GitHub.
+
+Follow-up: [speaker and transcript comparison of duplicate groups](DUPLICATE_LABEL_REVIEW.md).

@@ -14,6 +14,7 @@ sys.path.insert(0, str(SCRIPTS))
 audit = importlib.import_module("audit_audio")
 merge = importlib.import_module("merge_audio_audit")
 review = importlib.import_module("build_native_review")
+duplicate_labels = importlib.import_module("analyze_duplicate_labels")
 
 
 def row(path, ident="example", split="train"):
@@ -79,6 +80,19 @@ class AudioAuditTests(unittest.TestCase):
             self.assertEqual(summary["status_counts"], {"decoded": 3, "error": 3})
             self.assertEqual(summary["cross_split_duplicate_groups"], 1)
             self.assertEqual(summary["coverage"]["missing"], 0)
+            compared = duplicate_labels.analyze(manifests, root / "merged", root / "shards", root / "labels")
+            self.assertEqual(compared["rows_in_groups"], 3)
+            self.assertEqual(compared["groups_by_classification"], {"different_speaker_ids_same_transcript": 1})
+            self.assertEqual(compared["cross_split_groups"], 1)
+            self.assertEqual(compared["training_rows_removed"], 0)
+            test_path = manifests / "test.jsonl"
+            original = test_path.read_bytes()
+            changed = [json.loads(line) for line in original.splitlines()]
+            changed[0]["text"] = "different wording"
+            test_path.write_text("".join(json.dumps(item) + "\n" for item in changed))
+            with self.assertRaisesRegex(ValueError, "Source manifests differ"):
+                duplicate_labels.analyze(manifests, root / "merged", root / "shards", root / "changed")
+            test_path.write_bytes(original)
             pack = review.build(manifests, root / "review", per_split=1)
             self.assertEqual(pack["items"], 3)
             for line in (root / "review/items.jsonl").read_text(encoding="utf-8").splitlines():
