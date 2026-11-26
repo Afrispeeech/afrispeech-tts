@@ -138,3 +138,5 @@ Latest candidate data: [Yoruba selection results and quality review](docs/YORUBA
 
 Latest completed stage: [native review pack and MMS reference baseline](docs/NATIVE_REVIEW_AND_BASELINE.md).
 Latest candidate version: [applied listening review](docs/YORUBA_QUALITY_REVIEW_RESULTS.md).
+
+Automated evaluation: [30-prompt Yoruba scorecard](docs/YORUBA_EVALUATION_2026-11-26.md) and [metric protocol](docs/EVALUATION.md). ASR-based scores remain provisional pending checked Yoruba calibration.

@@ -1,0 +1,6 @@
+# Acoustic analysis; install beside the model runtime when synthesizing/transcribing.
+librosa==0.11.0
+scipy==1.15.3
+# Reuse requirements-audit.txt for NumPy and SoundFile in a fresh environment.
+# The completed HPG baseline uses the existing torch/transformers environment;
+# package versions and checkpoint revisions are recorded in each run report.
