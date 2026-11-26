@@ -9,6 +9,7 @@ outside these directories unless an upstream modification is intentional.
 | `yarngpt/` | `saheedniyi02/yarngpt` | Moved from the existing HiPerGator research checkout |
 | `pocket-tts/` | `kyutai-labs/pocket-tts` | Fresh official source checkout |
 | `mms-tts/` | Hugging Face Transformers VITS | Fresh sparse checkout of the implementation used by HF MMS checkpoints |
+| `mms-finetune/` | ylacombe MMS/VITS trainer | Pinned dedicated training source; environment and discriminator conversion pending |
 
 ## Clone this workspace
 
@@ -46,3 +47,5 @@ The absolute targets and source paths are recorded in ignored
 Model weights, datasets, environments, generated audio, and training outputs
 belong outside Git. Dependencies have not been installed and model inference or
 training has not been run as part of this source reorganization.
+
+The dedicated trainer and reviewer handoff are described in [the pilot plan](../docs/FINETUNING_PILOT.md). No trainer dependencies have been installed and no training has started.

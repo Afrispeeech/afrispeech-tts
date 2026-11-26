@@ -8,3 +8,6 @@
 [submodule "third_party/mms-tts"]
 	path = third_party/mms-tts
 	url = https://github.com/huggingface/transformers.git
+[submodule "third_party/mms-finetune"]
+	path = third_party/mms-finetune
+	url = https://github.com/ylacombe/finetune-hf-vits.git

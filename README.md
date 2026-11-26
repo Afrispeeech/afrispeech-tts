@@ -140,3 +140,5 @@ Latest completed stage: [native review pack and MMS reference baseline](docs/NAT
 Latest candidate version: [applied listening review](docs/YORUBA_QUALITY_REVIEW_RESULTS.md).
 
 Automated evaluation: [30-prompt Yoruba scorecard](docs/YORUBA_EVALUATION_2026-11-26.md) and [metric protocol](docs/EVALUATION.md). ASR-based scores remain provisional pending checked Yoruba calibration.
+
+Fine-tuning preparation: [156-clip single-speaker pilot and four reviewer batches](docs/FINETUNING_PILOT.md). A fluent Yoruba reviewer will verify audio, transcripts, and tone marks before training.
