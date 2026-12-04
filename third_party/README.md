@@ -48,4 +48,4 @@ Model weights, datasets, environments, generated audio, and training outputs
 belong outside Git. Dependencies have not been installed and model inference or
 training has not been run as part of this source reorganization.
 
-The dedicated trainer and reviewer handoff are described in [the pilot plan](../docs/FINETUNING_PILOT.md). No trainer dependencies have been installed and no training has started.
+The dedicated trainer and reviewer handoff are described in [the pilot plan](../docs/FINETUNING_PILOT.md). An isolated training environment and a 20-step technical smoke test are now documented in the [training setup](../docs/MMS_TRAINING_SETUP.md). The upstream submodule is unchanged; alignment compilation uses a separate build copy.

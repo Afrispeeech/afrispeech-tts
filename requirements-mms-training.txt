@@ -1,0 +1,15 @@
+# Isolated Python 3.10/3.11 environment. Install torch==2.5.1 from
+# https://download.pytorch.org/whl/cu124 separately before this file.
+numpy==1.26.4
+transformers==4.47.1
+datasets[audio]==2.21.0
+accelerate==1.2.1
+huggingface-hub==0.27.1
+safetensors==0.4.5
+pyarrow==18.1.0
+Cython==3.0.11
+soundfile==0.13.1
+librosa==0.10.2.post1
+scipy==1.14.1
+matplotlib==3.9.3
+tensorboard==2.18.0

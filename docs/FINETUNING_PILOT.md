@@ -33,7 +33,7 @@ The dedicated [MMS/VITS fine-tuning implementation](https://github.com/ylacombe/
 
 The [upstream training workflow](https://github.com/ylacombe/finetune-hf-vits#2-model-selection) requires discriminator-equipped training weights and compiled monotonic alignment code. The cached Yoruba checkpoint used for inference is not by itself the complete training initialization for this workflow. Before a training run, prepare an isolated compatible environment, obtain/convert the Yoruba discriminator, check the data adapter and tokenizer, and run a small training smoke test. Upstream example settings that publish models or overwrite outputs must not be copied blindly; our eventual run should keep uploads disabled and use a fresh private output directory.
 
-No training job has started. The pilot report records `training_allowed=false`: selected records still need explicit audio/transcript/tone review, and the trainer/checkpoint compatibility stage remains pending. Speaker IDs are source labels, not independently verified identities. Source audio and earlier manifests are preserved.
+The pilot was initially prepared without training. A later [20-step technical smoke test](MMS_SMOKE_RESULTS_2026-12-03.md) validated an isolated trainer and converted checkpoint under explicit project-owner authorization. The original pilot report still records `training_allowed=false`: linguistic approval of selected records remains pending. The smoke test does not certify tone quality or approve a production training run. Speaker IDs are source labels, not independently verified identities. Source audio and earlier manifests are preserved.
 
 ## Run and validation
 
