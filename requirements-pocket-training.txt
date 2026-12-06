@@ -1,0 +1,26 @@
+# Separate Python 3.10/3.11 environment; do not install into the MMS environment.
+# Install torch==2.5.1 and torchaudio==2.5.1 from the cu124 index first.
+numpy==2.2.6
+scipy==1.15.3
+pydantic==2.12.5
+sentencepiece==0.2.1
+tokenizers==0.21.4
+safetensors==0.4.5
+typer==0.20.0
+click==8.2.1
+typing-extensions==4.16.0
+fastapi==0.115.12
+uvicorn==0.34.3
+python-multipart==0.0.21
+einops==0.8.1
+huggingface-hub==0.36.0
+requests==2.32.5
+pyyaml==6.0.2
+soundfile==0.13.1
+sphn==0.2.1
+transformers==4.47.1
+tqdm==4.67.1
+jiwer==3.1.0
+whisper-normalizer==0.1.15
+pytest==9.0.2
+pytest-xdist==3.8.0

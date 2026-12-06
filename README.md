@@ -8,7 +8,7 @@ Build and evaluate speech synthesis for Nigerian English, Nigerian Pidgin, Yorù
 
 ## Status
 
-Yoruba data preparation and the first unmodified MMS inference baseline are complete. A 90-recording transcript/tone review pack is ready. A 20-step experimental MMS fine-tuning smoke test passed. No production Afrispeech checkpoint is released; native linguistic review remains pending.
+Yoruba data preparation and the first unmodified MMS inference baseline are complete. A 90-recording transcript/tone review pack is ready. A 20-step experimental MMS fine-tuning smoke test and a 50-step supervised Pocket TTS calibration passed. No production Afrispeech checkpoint is released; native linguistic review remains pending.
 
 ## Initial milestones
 
@@ -105,7 +105,7 @@ pinned submodules in `third_party/`. See [source setup](third_party/README.md)
 for cloning instructions, HiPerGator paths, and model-cache details.
 
 This source setup does not establish a working training environment or verified
-inference. No Afrispeech model checkpoint has been trained yet.
+inference. Experimental MMS and Pocket calibration checkpoints exist on HiPerGator; no production model has been released.
 
 ## Data preparation
 
@@ -144,3 +144,5 @@ Automated evaluation: [30-prompt Yoruba scorecard](docs/YORUBA_EVALUATION_2026-1
 Fine-tuning preparation: [156-clip single-speaker pilot and four reviewer batches](docs/FINETUNING_PILOT.md). A fluent Yoruba reviewer will verify audio, transcripts, and tone marks before training.
 
 Training setup: [isolated MMS environment](docs/MMS_TRAINING_SETUP.md) and [20-step technical smoke results](docs/MMS_SMOKE_RESULTS_2026-12-03.md). This establishes pipeline functionality, not tone accuracy.
+
+Pocket adaptation: [supervised Yoruba setup, checks, and evaluation order](docs/POCKET_TRAINING.md). The 50-step calibration completed; the larger pilot is gated on full alignment and checkpoint reload. Gaussian Z RL remains disabled.
