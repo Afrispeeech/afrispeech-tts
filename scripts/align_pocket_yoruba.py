@@ -18,8 +18,9 @@ def checked_audio_path(path, root, parent_cache):
         parent = path.parent.resolve(strict=True)
         parent.relative_to(root)
         parent_cache[path.parent] = parent
-    if path.is_symlink():
-        raise ValueError('Recording symlinks are not accepted for alignment')
+    # Inputs come from the provenance-checked, frozen dataset manifest. Avoid
+    # one metadata RPC per recording on Lustre; the decoder checks file access.
+    # This validates the parent boundary, not a file-level symlink policy.
     return parent / path.name
 
 

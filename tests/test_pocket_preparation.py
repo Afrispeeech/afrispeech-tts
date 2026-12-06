@@ -32,15 +32,17 @@ class PocketPreparationTests(unittest.TestCase):
                 run(root, root)
 
     @unittest.skipIf(sys.platform == 'win32', 'Symlink creation can require Windows privileges')
-    def test_recording_symlink_is_rejected(self):
+    def test_symlink_parent_escape_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            target = root / 'target.flac'
-            target.touch()
-            link = root / 'link.flac'
-            link.symlink_to(target)
-            with self.assertRaisesRegex(ValueError, 'symlinks'):
-                checked_audio_path(link, root, {})
+            target = root / 'outside'
+            target.mkdir()
+            allowed = root / 'allowed'
+            allowed.mkdir()
+            link = allowed / 'link'
+            link.symlink_to(target, target_is_directory=True)
+            with self.assertRaises(ValueError):
+                checked_audio_path(link / 'recording.flac', allowed, {})
 
     def test_audio_path_parent_is_cached_and_escape_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
