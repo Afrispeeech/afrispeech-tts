@@ -40,3 +40,7 @@ The pilot starts fresh from pretrained audio weights with reset text embeddings 
 ## Evaluation after training
 
 Use frozen unseen prompts to compare the unadapted baseline and pilot under the same voice prompt and synthesis settings. Report held-out loss, ASR WER/CER with stated Yoruba calibration limitations, speaker similarity when applicable, duration and failure rate, and measured latency/real-time factor. Pitch contour and voiced/unvoiced measurements require comparable aligned references; they do not independently certify lexical tones. Obtain fluent-speaker judgments of intelligibility, tone, pronunciation, and intonation before describing the checkpoint as linguistically validated or releasing it.
+
+## December 6 launch status
+
+Calibration checkpoint verification completed successfully (job `54433027`): finite model/EMA/optimizer tensors and successful inference-export reload. Full alignment is running as array `54433376` over four shards with at most two concurrent L4 GPUs. The initial shard has written 256 aligned records with no upstream skips; final quarantine counts are not yet available. Supervised pilot job `54433377` is queued with successful-alignment and successful-verification dependencies; it has not begun optimizer steps at this status snapshot. Slurm will launch it automatically if those prerequisites pass. Earlier alignment attempts were cancelled to remove slow per-recording shared-filesystem metadata scans.
