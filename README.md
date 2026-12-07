@@ -148,3 +148,5 @@ Training setup: [isolated MMS environment](docs/MMS_TRAINING_SETUP.md) and [20-s
 Pocket adaptation: [supervised Yoruba setup, checks, and evaluation order](docs/POCKET_TRAINING.md). The 1,000-step pilot completed, and matched listening examples were exported after successful inference reload. Gaussian Z RL remains disabled.
 
 Omission follow-up: [raw/EMA comparisons, real crop audit, and supervised continuation](docs/POCKET_DIAGNOSTICS.md). Owner listening review found missing words and poor tones; no acceptable Yoruba checkpoint has been established.
+
+Next continuation: [5,000 to 10,000 steps with isolated W&B tracking](docs/POCKET_WANDB_TRAINING.md). Job `54527553` is submitted; cloud sync requires renewed private authentication, while offline tracking preserves metrics.

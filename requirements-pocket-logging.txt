@@ -1,0 +1,2 @@
+# Isolated from the Pocket CUDA training environment.
+wandb==0.31.3
