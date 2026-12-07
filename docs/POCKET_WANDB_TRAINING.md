@@ -27,3 +27,7 @@ For the 17-word development prompt, historical raw/EMA durations and their ratio
 All eight existing preparation/resume tests and three new logger tests passed. New tests cover scalar privacy filtering, nonfinite rejection, distinct validation metrics, partial Unicode writes, and avoiding event replay. A real offline SDK integration check logged an existing validation event and finalized successfully; it performed no training.
 
 `wandb-status.json` records actual mode, run ID, URL when online, latest logged step, and backfilled event count. `_RESUME_VERIFIED` records the restored model/optimizer steps. If logging fails after training starts, the full local JSONL records remain available and `tracking-warning.json` exposes the problem. Training termination is communicated to the logger explicitly so it can flush and finalize. A logging failure must not silently erase training history.
+
+## Verified launch
+
+Job `54527553` is running. Exact model and optimizer resume at step 5,000 passed. The first observed updates beyond step 5,000 had finite losses and gradients. W&B run ID `e77b06cdbd8b` initialized in offline mode and backfilled the earlier scalar histories; no cloud URL exists until authentication is renewed and synchronization succeeds. The 17-word prompt duration ratios remain diagnostic measurements, not quality scores.
