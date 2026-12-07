@@ -44,3 +44,9 @@ Use frozen unseen prompts to compare the unadapted baseline and pilot under the 
 ## December 6 launch status
 
 Calibration checkpoint verification completed successfully (job `54433027`): finite model/EMA/optimizer tensors and successful inference-export reload. Full alignment is running as array `54433376` over four shards with at most two concurrent L4 GPUs. The initial shard has written 256 aligned records with no upstream skips; final quarantine counts are not yet available. Supervised pilot job `54433377` is queued with successful-alignment and successful-verification dependencies; it has not begun optimizer steps at this status snapshot. Slurm will launch it automatically if those prerequisites pass. Earlier alignment attempts were cancelled to remove slow per-recording shared-filesystem metadata scans.
+
+## Completed pilot and listening export
+
+Job `54433377` completed all 1,000 steps with exit code 0 in 1h 29m 48s. Final aligned data: 90,393 training recordings (99.4524 hours) and 200 validation recordings. Training/validation metrics and gradients were finite. Validation loss fell from 0.50854 at step 100 to 0.38336 at step 1,000; this is not a linguistic quality score. The final checkpoint and EMA tensors passed finite checks, and the inference export reloaded successfully.
+
+Listening export job `54472673` generated four matched examples using the existing English control and three frozen held-out Yoruba prompts, the original reviewed voice recording, seed 20261206, and CPU inference. All four outputs are finite and nonzero; none hit the 15-second cap. The private listening app includes original-model outputs, pilot outputs, and three matching human references. Audio and transcript-level review artifacts stay outside this public repository. Fluent-speaker review remains pending; RL is disabled.

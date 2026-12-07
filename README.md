@@ -8,7 +8,7 @@ Build and evaluate speech synthesis for Nigerian English, Nigerian Pidgin, Yorù
 
 ## Status
 
-Yoruba data preparation and the first unmodified MMS inference baseline are complete. A 90-recording transcript/tone review pack is ready. A 20-step experimental MMS fine-tuning smoke test and a 50-step supervised Pocket TTS calibration passed. No production Afrispeech checkpoint is released; native linguistic review remains pending.
+Yoruba data preparation and the first unmodified MMS inference baseline are complete. A 90-recording transcript/tone review pack is ready. A 20-step MMS smoke test and a 1,000-step supervised Pocket TTS Yoruba pilot completed successfully. No production Afrispeech checkpoint is released; native linguistic review remains pending.
 
 ## Initial milestones
 
@@ -145,4 +145,4 @@ Fine-tuning preparation: [156-clip single-speaker pilot and four reviewer batche
 
 Training setup: [isolated MMS environment](docs/MMS_TRAINING_SETUP.md) and [20-step technical smoke results](docs/MMS_SMOKE_RESULTS_2026-12-03.md). This establishes pipeline functionality, not tone accuracy.
 
-Pocket adaptation: [supervised Yoruba setup, checks, and evaluation order](docs/POCKET_TRAINING.md). The 50-step calibration completed; the larger pilot is gated on full alignment and checkpoint reload. Gaussian Z RL remains disabled.
+Pocket adaptation: [supervised Yoruba setup, checks, and evaluation order](docs/POCKET_TRAINING.md). The 1,000-step pilot completed, and matched listening examples were exported after successful inference reload. Gaussian Z RL remains disabled.
