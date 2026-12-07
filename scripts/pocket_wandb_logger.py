@@ -53,7 +53,7 @@ def write_json(path, data):
     temporary.replace(path)
 
 
-def track(root, output, settings_path, mode):
+def track(root, output, settings_path, mode, status_name='wandb-status.json'):
     import wandb
     root, output = Path(root), Path(output)
     options = json.loads(Path(settings_path).read_text())
@@ -64,7 +64,8 @@ def track(root, output, settings_path, mode):
         id=plan['wandb_run_id'], name='yoruba-pocket-5000-to-10000',
         mode=mode, dir=str(directory), save_code=False,
         **({'resume': 'allow'} if mode == 'online' else {}),
-        settings=wandb.Settings(console='off', disable_code=True, disable_git=True, init_timeout=30),
+        settings=wandb.Settings(console='off', disable_code=True, disable_git=True, init_timeout=30,
+                               x_disable_stats=status_name == 'wandb-cloud-status.json'),
         config={'language': 'yor', 'training_type': 'supervised', 'start_step': 5000,
             'target_step': 10000, 'batch_size': 8, 'gradient_accumulation': 8,
             'learning_rate': 2e-4, 'ema_decay': .999, 'rl_enabled': False,
@@ -103,13 +104,14 @@ def track(root, output, settings_path, mode):
         run.log(item)
     for folder in ('pilot-training', 'continuation-5000'):
         for event in ProgressTail(root / folder / 'run/progress.jsonl').read():emit(event)
-    write_json(output / 'wandb-status.json', status)
+    status_path = output / status_name
+    write_json(status_path, status)
     tail = ProgressTail(output / 'run/progress.jsonl')
     exit_code = 1
     try:
         while True:
             for event in tail.read():emit(event)
-            write_json(output / 'wandb-status.json', status)
+            write_json(status_path, status)
             terminal = output / 'training-exit.json'
             if terminal.exists():
                 exit_code = json.loads(terminal.read_text())['exit_code']
@@ -121,12 +123,13 @@ def track(root, output, settings_path, mode):
     finally:
         run.finish(exit_code=exit_code)
         status.update(finished=True, training_exit_code=exit_code)
-        write_json(output / 'wandb-status.json', status)
+        write_json(status_path, status)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     for name in ('root', 'output', 'settings'):parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--mode', choices=['online', 'offline'], required=True)
+    parser.add_argument('--status-name', choices=['wandb-status.json', 'wandb-cloud-status.json'], default='wandb-status.json')
     args = parser.parse_args()
-    track(args.root, args.output, args.settings, args.mode)
+    track(args.root, args.output, args.settings, args.mode, args.status_name)

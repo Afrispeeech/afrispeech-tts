@@ -149,4 +149,4 @@ Pocket adaptation: [supervised Yoruba setup, checks, and evaluation order](docs/
 
 Omission follow-up: [raw/EMA comparisons, real crop audit, and supervised continuation](docs/POCKET_DIAGNOSTICS.md). Owner listening review found missing words and poor tones; no acceptable Yoruba checkpoint has been established.
 
-Next continuation: [5,000 to 10,000 steps with isolated W&B tracking](docs/POCKET_WANDB_TRAINING.md). Job `54527553` is submitted; cloud sync requires renewed private authentication, while offline tracking preserves metrics.
+Next continuation: [5,000 to 10,000 steps with isolated W&B tracking](docs/POCKET_WANDB_TRAINING.md). Job `54527553` is submitted; live W&B cloud tracking is verified, with offline records retained as backup.

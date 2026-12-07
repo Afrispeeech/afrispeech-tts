@@ -31,3 +31,9 @@ All eight existing preparation/resume tests and three new logger tests passed. N
 ## Verified launch
 
 Job `54527553` is running. Exact model and optimizer resume at step 5,000 passed. The first observed updates beyond step 5,000 had finite losses and gradients. W&B run ID `e77b06cdbd8b` initialized in offline mode and backfilled the earlier scalar histories; no cloud URL exists until authentication is renewed and synchronization succeeds. The 17-word prompt duration ratios remain diagnostic measurements, not quality scores.
+
+## Verified live cloud tracking
+
+The user explicitly authorized the supplied key. Login through the SDK hidden prompt succeeded; the credential is managed by the private W&B login configuration and is absent from source and command arguments. A separate CPU logging bridge follows the running GPU job with the same W&B run ID, backfills earlier history, and records new events online. Cloud API verification found training metrics through step 5,160. The dashboard URL is retained in private runtime state.
+
+The bridge writes `wandb-cloud-status.json` separately from the existing offline logger status. Its own CPU-node system statistics are disabled so that they are not presented as training hardware metrics; actual training loss, throughput, and process memory come from trainer JSONL events. The offline logger remains a backup. Both loggers finalize from the training process exit record. The training job was not restarted.
