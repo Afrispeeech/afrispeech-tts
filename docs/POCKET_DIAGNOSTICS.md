@@ -28,3 +28,17 @@ Raw weights generate longer outputs than EMA at every matched checkpoint, suppor
 Job `54476574` is queued to continue from step 1000 to 5000 total supervised steps, preserving the original run. At this snapshot it is pending on the shared GPU allocation limit, not training. The wrapper checks successful diagnostics, frozen configuration/manifests/tokenizer, model checkpoint hash, optimizer state, and exact resume steps before allowing training. It uses the same learning configuration, with validation and checkpoints every 500 steps. RL remains disabled. Eight project safeguard tests pass.
 
 [Private diagnostic listening app](https://afrispeech-pocket-listening-20261206.partedskunk65.chatgpt.site/diagnostics.html). Record missing words, clipped sounds, lexical tones, intonation, and repetitions separately. Audio and per-recording review metadata stay outside this public repository.
+
+## Applied owner listening review
+
+The owner completed six paired comparisons of step-1000 RAW (A) against step-1000 EMA (B), both EOS -4, on the fixed validation-development prompts. Review metadata matched the exact exported pack. Original comments and transcripts are retained privately on orange; review SHA-256: `087d522dfd11a3ab58ba9fb34cc85d41b28a1f08b33eaf330aac32c067d3bd2b`.
+
+| Criterion | Raw preferred | Tie | EMA preferred |
+| --- | ---: | ---: | ---: |
+| Sentence coverage | 5 | 1 | 0 |
+| Lexical tone | 5 | 1 | 0 |
+| Intonation | 5 | 1 | 0 |
+
+Repetition/unwanted speech was marked in EMA on all six comparisons and in both models on one. The owner still reports raw omissions at sentence endings, excessively fast delivery on the longest prompt, and inadequate tone/intonation/stress. RAW at EOS -4 is the preferred comparison baseline for subsequent checkpoints, not an accepted Yoruba model. This unblinded owner review does not establish native linguistic certification or compare other EOS settings. No crop-audio reviews were submitted.
+
+The supervised continuation is now running as job `54476574`; exact model and optimizer resume from step 1000 was verified. Latest observed logged step: 1600. Checkpoint 1500 is saved; its validation objective is 0.33127. No new checkpoint has yet passed listening review. Next comparisons should use the same prompts and voice recording against reviewed step-1000 raw weights, with special attention to complete endings and natural speaking rate. RL remains disabled.
