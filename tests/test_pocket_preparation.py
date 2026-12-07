@@ -10,9 +10,39 @@ from prepare_mms_training_data import sha
 from align_pocket_yoruba import checked_audio_path
 from configure_pocket_training import configure
 from run_pocket_supervised import run
+from resume_pocket_supervised import resume
 
 
 class PocketPreparationTests(unittest.TestCase):
+    def test_continuation_requires_completed_diagnostics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'pilot-training').mkdir()
+            (root / 'pilot-training/plan.json').write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'Diagnostics must finish'):
+                resume(root, root)
+            self.assertFalse((root / 'continuation-5000').exists())
+
+    def test_continuation_rejects_rl_before_creating_outputs(self):
+        import yaml
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            old = root / 'pilot-training'
+            old.mkdir()
+            config = old / 'config.yaml'
+            config.write_text(yaml.safe_dump({'rl': {'enabled': True}}))
+            (old / 'plan.json').write_text(json.dumps({'config_sha256': sha(config)}))
+            diagnostics = root / 'diagnostics-v1'
+            diagnostics.mkdir()
+            (diagnostics / '_SUCCESS').touch()
+            (diagnostics / 'diagnostics.json').write_text(json.dumps({
+                'crop_audit': {'counts': {'decoded_crops': 60, 'finite_crops': 60,
+                    'cuts_inside_aligned_word': 0, 'target_end_before_last_word': 0}},
+                'test_set_used_for_tuning': False, 'results': [{}] * 60}))
+            with self.assertRaisesRegex(ValueError, 'Only supervised'):
+                resume(root, root)
+            self.assertFalse((root / 'continuation-5000').exists())
+
     def test_pilot_requires_successful_calibration_reload(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

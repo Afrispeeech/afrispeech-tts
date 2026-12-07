@@ -146,3 +146,5 @@ Fine-tuning preparation: [156-clip single-speaker pilot and four reviewer batche
 Training setup: [isolated MMS environment](docs/MMS_TRAINING_SETUP.md) and [20-step technical smoke results](docs/MMS_SMOKE_RESULTS_2026-12-03.md). This establishes pipeline functionality, not tone accuracy.
 
 Pocket adaptation: [supervised Yoruba setup, checks, and evaluation order](docs/POCKET_TRAINING.md). The 1,000-step pilot completed, and matched listening examples were exported after successful inference reload. Gaussian Z RL remains disabled.
+
+Omission follow-up: [raw/EMA comparisons, real crop audit, and supervised continuation](docs/POCKET_DIAGNOSTICS.md). Owner listening review found missing words and poor tones; no acceptable Yoruba checkpoint has been established.
