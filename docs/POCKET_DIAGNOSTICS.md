@@ -68,3 +68,9 @@ The original prepared text contains all words in one model input chunk, so prepr
 All 12 probe clips completed without the 20-second cap. Raw durations: original 2.48s, period 4.16s, comma 4.08s, no internal punctuation 3.92s. EMA: original 2.32s, period 3.92s, comma 4.16s, no internal punctuation 3.68s. The ending alone generates 1.68s in both weight variants. Longer output does not establish restored words; listening and confirmation of whether the human reference includes the ending remain pending. Source audio and training targets are unchanged. Two tests verify word/tone preservation using synthetic Unicode tokens and reject unexpected boundaries.
 
 The private punctuation page exports `afrispeech-pocket-punctuation-review.json` separately from checkpoint reviews. It asks whether the reference contains the ending and records completeness and speed for each condition. Probe metadata hashes preserve exact model/input identities.
+
+## Owner follow-up: punctuation changes did not restore the ending
+
+The owner confirms that the human reference speaks the full ending and reports that the punctuation variants still do not speak it. Punctuation-only normalization is not accepted as a fix; increased output duration did not establish restored coverage. Whether the isolated ending-only clips also fail has been asked separately and remains unresolved.
+
+The reviewed validation record has its last aligned word ending at 3.48s in a 3.54s recording. The loader trim end is 3.54s, retaining the full file; there is no mechanical tail truncation in this example. This numerical check does not independently certify acoustic word boundaries or all training records. The next diagnostic distinguishes isolated-clause generation from full-sentence continuation before choosing an EOS, text-conditioning, or training-data intervention. Original text/audio remain unchanged.
