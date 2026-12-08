@@ -1,4 +1,4 @@
-"""Generate matched step-5000 raw/EMA examples using the owner-reviewed development pack."""
+"""Generate matched raw/EMA examples from a completed 5000- or 10000-step continuation."""
 import argparse
 import gc
 import json
@@ -11,7 +11,8 @@ from diagnose_pocket_yoruba import words
 from prepare_mms_training_data import sha
 
 
-def export(root):
+def export(root, step=5000):
+    if step not in (5000, 10000):raise ValueError('Unsupported completed continuation')
     import numpy as np
     import soundfile as sf
     import torch
@@ -27,11 +28,14 @@ def export(root):
         raise ValueError('Owner review changed')
     owner = json.loads((review_dir / 'summary.json').read_text())
     if owner['preferred_comparison_variant'] != '1000-raw-eos4':raise ValueError('Unexpected comparison baseline')
-    run = root / 'continuation-5000/run'
+    source = root / ('continuation-' + str(step))
+    plan = json.loads((source / 'plan.json').read_text())
+    if sha(source / 'config.yaml') != plan['config_sha256']:raise ValueError('Training configuration changed')
+    run = source / 'run'
     events = [json.loads(s) for s in (run / 'progress.jsonl').read_text().splitlines()]
     train = [e for e in events if e['type'] == 'train']
     valid = [e for e in events if e['type'] == 'valid']
-    if not train or train[-1]['step'] != 5000:raise ValueError('Continuation is not complete')
+    if not train or train[-1]['step'] != step:raise ValueError('Continuation is not complete')
     if not all(math.isfinite(v) for e in train + valid for v in e['metrics'].values()):
         raise ValueError('Nonfinite logged metrics')
     if not all(math.isfinite(e['grad_norm']) for e in train):raise ValueError('Nonfinite gradients')
@@ -40,13 +44,17 @@ def export(root):
     if sha(token) != original['tokenizer_sha256']:raise ValueError('Tokenizer changed')
     config['flow_lm']['lookup_table']['tokenizer_path'] = str(token)
     config['replace_characters'] = {}
-    output = root / 'continuation-review-5000'
+    output = root / ('continuation-review-' + str(step))
     output.mkdir(exist_ok=False)
     (output / 'audio').mkdir()
     cfg = output / 'inference-local.yaml'
     cfg.write_text(yaml.safe_dump(config))
-    checkpoint = run / 'checkpoint_00005000.pt'
+    checkpoint = run / ('checkpoint_' + str(step).zfill(8) + '.pt')
     checkpoint_hash = sha(checkpoint)
+    payload = torch.load(checkpoint, map_location='cpu', weights_only=True)
+    if payload['step'] != step:raise ValueError('Saved checkpoint step does not match requested step')
+    del payload
+    gc.collect()
     decisions = [json.loads(s) for s in (root.parents[1] / 'quality-review-decisions/2026-11-24/review-decisions.jsonl').read_text().splitlines()]
     voice = next(r for r in decisions if r['keep_decision'] and r['source_audio_sha256'] == original['voice_prompt_sha256'])
     if sha(voice['audio_path']) != original['voice_prompt_sha256']:raise ValueError('Voice recording changed')
@@ -59,8 +67,8 @@ def export(root):
             raise ValueError('Nonfinite loaded checkpoint')
         model.eos_threshold = -4.0
         conditioning = model.get_state_for_audio_prompt(Path(voice['audio_path']))
-        variant = '5000-' + kind + '-eos4'
-        variants.append({'id': variant, 'step': 5000, 'weights': kind, 'eos_threshold': -4.0,
+        variant = str(step) + '-' + kind + '-eos4'
+        variants.append({'id': variant, 'step': step, 'weights': kind, 'eos_threshold': -4.0,
                          'checkpoint_sha256': checkpoint_hash})
         for prompt in original['prompts']:
             chunks = split_into_best_sentences(model.flow_lm.conditioner.tokenizer, prompt['text'], 50,
@@ -97,7 +105,8 @@ def export(root):
         del conditioning, model
         gc.collect()
     report = {'prompts': original['prompts'], 'variants': variants, 'results': results,
-              'baseline_variant': owner['preferred_comparison_variant'],
+              'baseline_variant': '5000-raw-eos4' if step == 10000 else owner['preferred_comparison_variant'],
+              'baseline_selection_basis': 'owner chat reports 5000 better than 1000' if step == 10000 else 'six owner-rated paired development comparisons',
               'owner_review_sha256': state['owner_review_sha256'], 'owner_review_counts': owner['counts'],
               'review_use': 'development comparison selection and failure priorities; no transcript, training-target, reward, or rate changes',
               'focus': ['complete sentence endings', 'natural speaking rate', 'lexical tone', 'intonation', 'repetition'],
@@ -106,7 +115,7 @@ def export(root):
               'quality_accepted': False, 'test_set_used_for_tuning': False, 'rl_enabled': False}
     (output / 'continuation-review.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))
     (output / '_SUCCESS').touch()
-    with zipfile.ZipFile(root / 'continuation-review-5000.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(root / ('continuation-review-' + str(step) + '.zip'), 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in output.rglob('*'):
             if path.is_file() and path.suffix != '.yaml':archive.write(path, path.relative_to(output))
 
@@ -114,4 +123,6 @@ def export(root):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, required=True)
-    export(parser.parse_args().root)
+    parser.add_argument('--step', type=int, choices=[5000, 10000], default=5000)
+    args = parser.parse_args()
+    export(args.root, args.step)

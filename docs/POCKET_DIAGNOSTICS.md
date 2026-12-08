@@ -50,3 +50,11 @@ Continuation job `54476574` completed at 5000 total steps with exit code 0 in 5h
 The owner review selects the comparison baseline (step-1000 raw EOS -4), identifies hard cases (especially omitted endings and fast delivery), and defines the next listening criteria. Its six unblinded development comparisons do not supply corrected transcripts, lexical-tone targets, a validated reward model, or an independent test score. No owner comment has been inserted into the training loss, and RL remains disabled. Future transcript/tone changes require checked corrections.
 
 The private app now defaults to step-5000 raw versus the reviewed step-1000 raw setting, with step-5000 EMA available separately. Text, original voice recording, seed, stopping setting, and CPU inference are matched. Added explicit sentence-ending and speaking-rate fields. Existing ratings remain tied to their original prompt/model-pair IDs. New exports identify the immutable review pack and its metadata checksum; per-recording feedback stays private. New checkpoint speech quality remains unreviewed.
+
+## Matched step-10000 listening pack
+
+Export job `54572547` completed 12 examples (six raw, six EMA) from checkpoint 10000. The script verifies the frozen training configuration, checkpoint metadata step, tokenizer and voice hashes, finite loaded parameters, preserved input word sequence, and finite nonzero generated audio. No clip hit the 20-second cap. Source recordings and earlier packs remain preserved.
+
+The app defaults to step-10000 raw versus step-5000 raw, based on owner feedback that 5000 improved over 1000 but remained inadequate. The same six development texts, original voice recording, seed, CPU inference, and EOS -4 are used. Step-10000 EMA is also available. The new export filename is `afrispeech-pocket-10000-review.json`; packet metadata and checksums bind ratings to the displayed variants. Old ratings retain their original prompt/model-pair IDs.
+
+For the 17-word prompt, raw output is 4.56 seconds at step 10000 versus 3.28 seconds at step 5000, against a 7.08-second reference. Step-10000 EMA is 4.40 seconds. These are duration measurements, not confirmation that omitted words, pronunciation, lexical tone, or intonation have improved. Listening review remains pending.
