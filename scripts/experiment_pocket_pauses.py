@@ -193,9 +193,11 @@ def collect(root):
                   human_review_pending=True, quality_accepted=False)
     (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))
     with zipfile.ZipFile(root / (PACK + '.zip'), 'w', zipfile.ZIP_DEFLATED) as archive:
-        for p in out.rglob('*'):
-            if p.is_file() and (p.suffix == '.wav' or p.name in ['metadata.json', 'report.json']):
-                archive.write(p, p.relative_to(out))
+        files = {'metadata.json', 'report.json'}
+        files.update(r['audio'] for r in results if not r.get('unavailable'))
+        files.update(i['reference'] for i in d['inputs'])
+        for name in sorted(files):
+            archive.write(out / name, name)
     (out / '_SUCCESS').touch()
     print(json.dumps({'condition_slots': len(results), 'exact_reproductions': exact_count,
                       'available_outputs': sum(not r.get('unavailable', False) for r in results),
