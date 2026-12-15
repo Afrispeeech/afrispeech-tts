@@ -128,10 +128,17 @@ def generate(root, shard):
         sf.write(buffer, np.concatenate(arrays), sr, format='WAV', subtype='PCM_16')
         buffer.seek(0)
         reproduced, reproduced_rate = sf.read(buffer, dtype='int16')
-        if reproduced_rate != sr or not np.array_equal(reproduced, baseline):
-            raise ValueError('Reproduction did not exactly match the reviewed C PCM; do not infer boundaries')
+        exact = reproduced_rate == sr and np.array_equal(reproduced, baseline)
         for mode, control in controls.items():
-            results.append(dict(control, variant=mode, source_pack_audio=control['audio'], reproduction_pcm_exact=True))
+            results.append(dict(control, variant=mode, source_pack_audio=control['audio'], reproduction_pcm_exact=exact))
+        if not exact:
+            for ms in [120, 240]:
+                results.append({'input_id': item['id'], 'seed': seed, 'variant': 'pause' + str(ms),
+                                'unavailable': True, 'reproduction_pcm_exact': False,
+                                'reason': 'C reproduction did not match the reviewed PCM exactly. No boundary offsets inferred and no pause variant created.'})
+            print(json.dumps({'input_id': item['id'], 'seed': seed, 'reproduction_pcm_exact': False,
+                              'pause_variants': 'unavailable; original B/C controls retained'}), flush=True)
+            continue
         for ms in [120, 240]:
             edited, audit = insert_gaps(baseline, lengths, sr, ms)
             filename = 'audio/pause' + str(ms) + '-' + str(item['id']) + '-' + str(seed) + '.wav'
@@ -167,6 +174,8 @@ def collect(root):
     if len(results) != len(expected) or {(r['input_id'], r['seed'], r['variant']) for r in results} != expected:
         raise ValueError('Incomplete condition coverage')
     for row in results:
+        if row.get('unavailable'):
+            continue
         if row.get('source_pack_audio'):
             shutil.copyfile(parent / row['source_pack_audio'], out / row['audio'])
         if sha(out / row['audio']) != row['sha256']:
@@ -175,8 +184,12 @@ def collect(root):
         shutil.copyfile(parent / item['reference'], out / item['reference'])
         if sha(out / item['reference']) != item['reference_sha256']:
             raise ValueError('Reference changed')
+    exact_count = sum(r.get('reproduction_pcm_exact', False) for r in results if r['variant'] == 'sentences')
     report = dict(d, metadata_sha256=sha(out / 'metadata.json'), results=results,
-                  all_reproductions_pcm_exact=True, all_pause_variants_original_samples_preserved=True,
+                  all_reproductions_pcm_exact=exact_count == len(IDS) * len(SEEDS),
+                  exact_reproductions=exact_count, reproduction_attempts=len(IDS) * len(SEEDS),
+                  unavailable_variants=sum(r.get('unavailable', False) for r in results),
+                  all_available_pause_variants_original_samples_preserved=True,
                   human_review_pending=True, quality_accepted=False)
     (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))
     with zipfile.ZipFile(root / (PACK + '.zip'), 'w', zipfile.ZIP_DEFLATED) as archive:
@@ -184,7 +197,8 @@ def collect(root):
             if p.is_file() and (p.suffix == '.wav' or p.name in ['metadata.json', 'report.json']):
                 archive.write(p, p.relative_to(out))
     (out / '_SUCCESS').touch()
-    print(json.dumps({'outputs': len(results), 'exact_reproductions': 18,
+    print(json.dumps({'condition_slots': len(results), 'exact_reproductions': exact_count,
+                      'available_outputs': sum(not r.get('unavailable', False) for r in results),
                       'quiet_joins_added': sum(len(r.get('preservation_audit', {}).get('inserted_gaps', [])) for r in results)}), flush=True)
 
 
