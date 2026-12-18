@@ -1,0 +1,27 @@
+# One final Yoruba–Igbo–Hausa model
+
+The product target is one shared model checkpoint, with a language argument selecting Yoruba (`yor`), Igbo (`ibo`), or Hausa (`hau`). Individual language evaluations and the Yoruba training arms are development baselines; they do not imply three final deployed models.
+
+The joint model requires a shared text tokenizer that preserves all three writing systems, learned non-spoken language conditioning, balanced multilingual batches, and independent quality reporting per language. Language markers must enter text conditioning after alignment/cropping; they must not become fake spoken words in the alignment transcript. Registering a language token alone does not teach a language. The current Yoruba tokenizer and loader are not being advertised as an implemented multilingual model.
+
+After data integrity and cross-language overlap checks, fit candidate joint tokenizers using training text only. Test exact text round trips, unknown tokens, and orthographic/diacritic contrasts for each language. A changed vocabulary requires compatible text embeddings and an explicit new optimizer setup; do not swap tokenizers into the existing Yoruba optimizer checkpoint. Retain the original acoustic codec and compare a shared-teacher initialization against the frozen Yoruba development benchmark. Initial multilingual sampling should deliberately balance languages rather than let raw row counts determine exposure. Preserve original orthography; do not invent missing tone annotations. Native-language review is still necessary.
+
+## Igbo and Hausa preparation
+
+Existing NaijaVoices metadata manifests contain 483,740 Igbo training rows (522.05 declared hours) and 578,572 Hausa training rows (504.11 declared hours). These are metadata quantities, not verified usable hours. Prior preparation performed metadata partitioning and sampled headers; full audio decoding and waveform duplicate checks remained pending.
+
+Full audits now use the existing read-only audio audit with 16 shards per language. Array `55825225` has 32 tasks and a six-task concurrency limit. Dependent merge array `55825226` checks complete coverage and decoded duplicates for each language. Output remains private on orange. Flagged audio requires a recorded policy/review decision; a flag is not automatic proof of bad speech.
+
+Job `55826195` runs `scripts/index_multilingual_metadata.py` across the three source languages. It records source hashes and global speaker/prompt overlaps, preserving Unicode tone distinctions in duplicate keys. Final-test IDs are inspected only for data-integrity leakage, not used for model selection or tokenizer fitting. The index does not create a joint training manifest. Cross-language decoded-audio deduplication, alignment validation, candidate construction, tokenizer preparation, and language-conditioning implementation remain gates before joint training.
+
+## Yoruba within-sentence pacing pilot
+
+Two supervised arms start from the exact step-10,000 model, optimizer and EMA state. Array `55825977` runs `control` and `paced` separately, each ending at step 11,000. Both use learning rate 0.00002 (ten times lower than the previous run), the same batch/accumulation settings, unchanged validation data/tokenizer, and checkpoints/validation every 250 steps. W&B uses distinct run IDs and scalar logs only. No RL is enabled.
+
+The control uses all 90,393 original training rows. The treatment contains 24,389 original rows: 17,072 pacing candidates plus 7,317 replay rows, approximately 28.96 declared hours and 1,499 speakers. Candidate selection uses the 20th–50th percentile of aligned word rate within speaker and sentence-length band, falling back to length-band statistics for groups below 30 rows. Word rate excludes inter-word alignment gaps; candidates must have valid positive non-overlapping word spans and sufficient occupied span. This is a CTC duration proxy, not a human naturalness label or an actual measurement of pitch/voicing. Replay is 30% of treatment rows to retain broader prior-data exposure. The dataset change includes these timing-quality filters and exposure differences, so an effect cannot be attributed to rate alone.
+
+Recordings are not stretched, trimmed, denoised or pitch-shifted. Selected manifest lines are copied verbatim, preserving transcripts, diacritics and alignments. This protects the training targets; newly generated audio may still lose words or produce incorrect tones. The experiment makes no advance guarantee of improved linguistic quality.
+
+The wrapper verifies checkpoint/optimizer hashes, model and optimizer step 10,000, EMA presence, and the actual first scheduled learning rate. Evaluation must compare the matched arms at equal step, seed, voice, inference mode and RAW/EMA setting, retaining the frozen 10,000-step EMA recordings as a clearly labeled historical baseline. Use the existing six development passages and short-sentence regression controls. Rate complete words and endings before timing, repetition and tone/phrasing. Report aligned duration/rate diagnostics separately from ASR deletion measures and native tone judgments. No checkpoint is promoted from validation loss or generated duration alone.
+
+The training wrapper does not make the shared three-language architecture operational. Yoruba pacing data selection can inform the joint recipe after the pilot is evaluated. The final multilingual run and release remain separate from this bounded experiment.
