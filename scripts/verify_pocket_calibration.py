@@ -9,20 +9,20 @@ from pathlib import Path
 from prepare_mms_training_data import sha
 
 
-def verify(root):
+def verify(root, stage='calibration-training', target_step=50):
     import torch
     import yaml
     from pocket_tts import TTSModel
 
     root = Path(root)
-    plan = root / 'calibration-training'
+    plan = root / stage
     run = plan / 'run'
     torch.set_num_threads(2)
     events = [json.loads(line) for line in (run / 'progress.jsonl').read_text().splitlines()]
     trained = [event for event in events if event['type'] == 'train']
     validated = [event for event in events if event['type'] == 'valid']
-    if not trained or max(event['step'] for event in trained) != 50 or not any(event['step'] == 50 for event in validated):
-        raise ValueError('Calibration did not reach step 50 with validation')
+    if not trained or max(event['step'] for event in trained) != target_step or not any(event['step'] == target_step for event in validated):
+        raise ValueError('Training did not reach its expected step with validation')
     for event in trained + validated:
         for value in event['metrics'].values():
             if not math.isfinite(value):
@@ -39,14 +39,14 @@ def verify(root):
         elif isinstance(value, (tuple, list)):
             for item in value:check_tensors(item)
 
-    checkpoint = run / 'checkpoint_00000050.pt'
+    checkpoint = run / ('checkpoint_%08d.pt' % target_step)
     payload = torch.load(checkpoint, map_location='cpu', weights_only=True)
-    if payload['step'] != 50 or not payload['model'] or not payload['ema']:
+    if payload['step'] != target_step or not payload['model'] or not payload['ema']:
         raise ValueError('Incomplete checkpoint')
     check_tensors(payload)
     del payload
     gc.collect()
-    optimizer = run / 'optim_00000050.pt'
+    optimizer = run / ('optim_%08d.pt' % target_step)
     payload = torch.load(optimizer, map_location='cpu', weights_only=True)
     if not payload['optimizer']['state']:
         raise ValueError('Missing optimizer state')
@@ -62,7 +62,7 @@ def verify(root):
     inference_config.write_text(yaml.safe_dump(config))
     model = TTSModel.load_model(config=str(inference_config))
     check_tensors(model.state_dict())
-    report = {'step': 50, 'finite_training_and_validation_metrics': True,
+    report = {'step': target_step, 'stage': stage, 'finite_training_and_validation_metrics': True,
               'finite_model_ema_optimizer': True, 'exported_model_reloaded': True,
               'checkpoint_sha256': sha(checkpoint), 'export_sha256': sha(run / 'model.safetensors'),
               'linguistic_quality_established': False, 'rl_enabled': False}

@@ -8,7 +8,7 @@ Build and evaluate speech synthesis for Nigerian English, Nigerian Pidgin, Yorù
 
 ## Status
 
-Yoruba data preparation and the first unmodified MMS inference baseline are complete. A 90-recording transcript/tone review pack is ready. A 20-step MMS smoke test and a 10,000-step supervised Pocket TTS Yoruba continuation completed successfully. Development listening and punctuation-robustness checks are in progress. No production Afrispeech checkpoint is released; native linguistic review remains pending.
+Yoruba supervised Pocket experiments have reached 11,000 steps, with matched control-versus-pacing listening comparisons prepared. Igbo and Hausa data cleaning and alignment calibration are complete; full selected-corpus alignment and independent fine-tuning pilots are submitted. Each language uses its own tokenizer and checkpoint. No production Afrispeech checkpoint is released; native linguistic review remains pending.
 
 ## Initial milestones
 
@@ -152,3 +152,5 @@ Omission follow-up: [raw/EMA comparisons, real crop audit, and supervised contin
 Next continuation: [5,000 to 10,000 steps with isolated W&B tracking](docs/POCKET_WANDB_TRAINING.md). Job `54527553` is submitted; live W&B cloud tracking is verified, with offline records retained as backup.
 
 Broader inference checks: [five-input, three-seed punctuation validation](docs/PUNCTUATION_VALIDATION_V2.md). Global normalization remains disabled pending review.
+
+Separate-language adaptation: [Igbo and Hausa alignment, tokenizer checks and gated pilots](docs/SEPARATE_IGBO_HAUSA_PILOTS.md). Live job state and artifacts remain on HiPerGator outside Git.
