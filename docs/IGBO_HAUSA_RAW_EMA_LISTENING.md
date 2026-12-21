@@ -1,0 +1,15 @@
+# Igbo and Hausa 1,000-step RAW/EMA listening review
+
+Both independent pilots completed at step 1,000 and passed finite model/EMA/optimizer checks and exported-model reload verification. Igbo retained 89,427 aligned training recordings (99.52 declared hours) and all 200 validation recordings. Hausa retained 97,075 aligned training recordings (99.29 hours) and 199 validation recordings. Unreliable word alignments were quarantined rather than assigned invented timings.
+
+`export_separate_language_listening.py` freezes eight natural validation utterances per language, selected across the word-length distribution: 5–20 words for Igbo and 6–23 for Hausa. Each language has a separate native voice prompt from the validation selection, excluded from the eight listening texts. No final-test text is used. The reference and voice WAV exports preserve the decoded source samples exactly; source files remain unchanged.
+
+Generation array `56201260` explicitly loads RAW or EMA from each pinned 1,000-step checkpoint, with the same source text, voice recording, tokenizer, EOS threshold −4, automatic 50-token chunking and seed within a pair. Three seeds yield 48 matched pairs and 96 generated recordings. Actual prepared text chunks are exported and checked for preserved lexical words/diacritics. Written-text preservation does not prove the model spoke every word.
+
+Collector `56201261` checked all condition combinations, file hashes, nonempty finite/nonzero waveforms and sample rates. No recording hit the 30-second cap. Generated durations range from 0.88 to 7.60 seconds; short outputs need omission review, especially at this early training stage. Twenty generated waveforms had at least one sample outside the PCM16 export range; the UI exposes an export note for those recordings. No denoising, time stretching, inserted pauses or pitch adjustment was applied to improve their appearance.
+
+The private listening app provides language/text/seed selectors, paired RAW/EMA players, human references and a separate voice-prompt player. It records per-weight word coverage, complete endings, repetition, pronunciation/tone, pace and audio-quality judgments, plus pair preference and notes. Browser-local ratings are isolated from earlier Yoruba stores. Export `afrispeech-igbo-hausa-1000-review.json` and return it for analysis; imports must match the pack metadata identity. Ratings are not sent automatically.
+
+Pack ID: `raw-ema-listening-v1`. Public-to-the-private-app metadata SHA-256: `82451697a2d808b1faffbcff77483b7eb7a9f66a009cbfcafb932feb9da90b15`. The deployable pack excludes source filesystem paths, model weights and inference configuration files. Audio/transcripts and per-record reviews remain outside the public GitHub repository.
+
+RAW is the current checkpoint; EMA is the moving average of training weights. Neither is promoted based on lower loss, a longer waveform, or technical success alone. Listening review must establish word coverage, endings, pronunciation and tone before deciding whether to extend training or change inference settings.
