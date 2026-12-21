@@ -17,3 +17,9 @@ The dependency chain is prepare `56203461`, generation array `56203462`, and col
 The resulting `raw-ema-5000-review-v1.zip` includes a standalone listening app and audio. Its template under `web/language-5000-review/` shows new RAW/EMA beside the corresponding historical recordings for the selected language/text/seed. It adds a same-weight word-coverage improvement rating, keeps the 5,000-step review storage/export separate from earlier ratings, and preserves the existing 1,000-step Site. `_WEBAPP_READY` marks successful app assembly after collection; a submitted dependency is not a completed comparison or a published Site update.
 
 The existing hosted listening page remains the 1,000-step review until the completed 5,000-step pack is fetched, checked and published. Listening must establish whether word coverage and endings improve without damaging pronunciation, tones, pacing or audio quality before any further training decision.
+
+## Completed results
+
+Both continuations completed successfully at step 5,000 in approximately 5h 14m each, with finite model/EMA/optimizer state and successful exported-model reloads. Final validation objective loss was 0.2212 for Igbo and 0.2407 for Hausa; these are not word-error or tone-accuracy scores.
+
+All 96 new outputs and 96 historical outputs are assembled. None of the new recordings hit the 30-second cap. The 210 total WAV files, including text references and voice prompts, passed local hash/header/duration checks. The 96 historical generation hashes match the original pack. Metadata SHA-256: `e7485331e5af8cfd908a41d53e3d7a1626cd5b4220e304831baf40635f8dd22e`. The actual comparison UI passed language/text/seed switching, persistence and JSON export/import checks. Native word/ending/tone quality remains for listening review.
