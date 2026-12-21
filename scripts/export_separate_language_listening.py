@@ -74,7 +74,7 @@ def prepare(stage):
     print(json.dumps({'texts': len(inputs), 'outputs': len(inputs)*len(SEEDS)*len(WEIGHTS)}), flush=True)
 
 
-def generate(stage, shard):
+def generate(stage, shard, pack=PACK, training_dir='pilot-training'):
     import numpy as np
     import soundfile as sf
     import torch
@@ -82,11 +82,11 @@ def generate(stage, shard):
     from pocket_tts import TTSModel
     from pocket_tts.models.tts_model import split_into_best_sentences, prepare_text_prompt
     from diagnose_pocket_yoruba import words
-    stage = Path(stage); out = stage / PACK
+    stage = Path(stage); out = stage / pack
     if sha(out / 'private-metadata.json') != (out / 'private-metadata.sha256').read_text(): raise ValueError('Metadata changed')
     d = read(out / 'private-metadata.json')
     lang, kind, seed = LANGUAGES[shard // 6], WEIGHTS[(shard // 3) % 2], SEEDS[shard % 3]
-    root = stage / lang; checkpoint = root / 'pilot-training/run/checkpoint_00001000.pt'
+    root = stage / lang; checkpoint = root / training_dir / 'run' / ('checkpoint_%08d.pt' % d['step'])
     for path, expected in [(checkpoint, d['models'][lang]['checkpoint_sha256']),
                            (root / 'tokenizer/tokenizer.json', d['models'][lang]['tokenizer_sha256']),
                            (root / 'teacher-local.yaml', d['models'][lang]['teacher_config_sha256'])]:
@@ -124,7 +124,7 @@ def generate(stage, shard):
         if not len(audio) or not np.isfinite(audio).all() or not np.any(audio): raise ValueError('Invalid generated waveform')
         name = 'audio/'+item['id']+'-'+kind+'-'+str(seed)+'.wav'
         sf.write(out / name, audio, model.sample_rate, subtype='PCM_16')
-        row = {'input_id': item['id'], 'language': lang, 'weights': kind, 'seed': seed,
+        row = {'input_id': item['id'], 'language': lang, 'weights': kind, 'seed': seed, 'step': d['step'],
                'audio': name, 'sha256': sha(out / name), 'seconds': len(audio)/model.sample_rate,
                'sample_rate': model.sample_rate, 'capped': capped, 'prepared_chunks': prepared,
                'float_peak': float(np.max(np.abs(audio))), 'samples_over_pcm16_range': int(np.sum(np.abs(audio)>1))}
@@ -134,10 +134,10 @@ def generate(stage, shard):
     del model, state; gc.collect()
 
 
-def collect(stage):
+def collect(stage, pack=PACK):
     import soundfile as sf
     import numpy as np
-    stage = Path(stage); out = stage / PACK; d = read(out / 'private-metadata.json')
+    stage = Path(stage); out = stage / pack; d = read(out / 'private-metadata.json')
     if sha(out / 'private-metadata.json') != (out / 'private-metadata.sha256').read_text(): raise ValueError('Metadata changed')
     results = []
     for i in range(12):
@@ -146,7 +146,7 @@ def collect(stage):
     expected = {(i['id'],w,s) for i in d['inputs'] for w in WEIGHTS for s in SEEDS}
     if len(results) != len(expected) or {(r['input_id'],r['weights'],r['seed']) for r in results} != expected:
         raise ValueError('Pair coverage mismatch')
-    for row in results + d['inputs'] + list(d['voices'].values()):
+    for row in results + d['inputs'] + list(d['voices'].values()) + d.get('baselines', []):
         if sha(out / row['audio']) != row['sha256']: raise ValueError('Audio hash mismatch')
         audio, rate = sf.read(out / row['audio'], dtype='float32')
         if not len(audio) or not np.isfinite(audio).all() or not np.any(audio) or rate != row['sample_rate']:
@@ -156,8 +156,8 @@ def collect(stage):
     report = dict(d, metadata_sha256=sha(out / 'metadata.json'), results=results, human_review_pending=True,
                   generated_outputs=len(results), duration_caps=sum(r['capped'] for r in results))
     write(out / 'report.json', report)
-    files = {'report.json','metadata.json'} | {r['audio'] for r in results+d['inputs']+list(d['voices'].values())}
-    with zipfile.ZipFile(stage / (PACK+'.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+    files = {'report.json','metadata.json'} | {r['audio'] for r in results+d['inputs']+list(d['voices'].values())+d.get('baselines',[])}
+    with zipfile.ZipFile(stage / (pack+'.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
         for name in sorted(files): z.write(out / name, name)
     (out / '_SUCCESS').touch()
     print(json.dumps({'outputs':len(results),'caps':report['duration_caps'],'metadata_sha256':report['metadata_sha256']}), flush=True)

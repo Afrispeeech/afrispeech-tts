@@ -125,7 +125,8 @@ def track(root, out, mode):
         name=plan['language'] + '-pocket-' + plan['phase'], mode=mode, dir=str(out), save_code=False,
         settings=wandb.Settings(console='off', disable_code=True, disable_git=True, x_disable_stats=True, init_timeout=30),
         config={k: plan[k] for k in ['language', 'phase', 'start_step', 'target_step', 'data', 'config_sha256',
-                                    'pretrained_weights_sha256', 'tokenizer_json_sha256', 'quality_accepted', 'initialization']})
+                                    'pretrained_weights_sha256', 'tokenizer_json_sha256', 'quality_accepted', 'initialization',
+                                    'resume_checkpoint_sha256', 'optimizer_sha256'] if k in plan})
     run.define_metric('global_step')
     for prefix in ['train', 'validation', 'checkpoint']: run.define_metric(prefix + '/*', step_metric='global_step')
     status = {'ready': True, 'mode': mode, 'run_id': plan['wandb_run_id'], 'url': run.url if mode == 'online' else None}
@@ -152,7 +153,7 @@ def track(root, out, mode):
         run.finish()
 
 
-def launch(root, pocket, out, logging_python):
+def launch(root, pocket, out, logging_python, worker_script=None):
     env = os.environ.copy(); env.pop('WANDB_API_KEY', None)
     handles, training, logger, code = [], None, None, 1
     ready = False
@@ -172,7 +173,7 @@ def launch(root, pocket, out, logging_python):
     def stop(signum, frame): raise SystemExit(128 + signum)
     signal.signal(signal.SIGTERM, stop)
     try:
-        training = subprocess.Popen([sys.executable, __file__, '--root', str(root), '--pocket', str(pocket),
+        training = subprocess.Popen([sys.executable, str(worker_script or __file__), '--root', str(root), '--pocket', str(pocket),
             '--mode', 'worker', '--output', str(out)], env=env)
         worker_code = training.wait()
         code = worker_code if worker_code else 1

@@ -8,7 +8,7 @@ Build and evaluate speech synthesis for Nigerian English, Nigerian Pidgin, Yorù
 
 ## Status
 
-Yoruba supervised Pocket experiments have reached 11,000 steps, with matched control-versus-pacing listening comparisons prepared. Igbo and Hausa data cleaning and alignment calibration are complete; full selected-corpus alignment and independent fine-tuning pilots are submitted. Each language uses its own tokenizer and checkpoint. No production Afrispeech checkpoint is released; native linguistic review remains pending.
+Yoruba supervised Pocket experiments have reached 11,000 steps, with matched control-versus-pacing listening comparisons prepared. Igbo and Hausa independent pilots completed at 1,000 steps and are continuing to 5,000 after listening review found missing words. Each language uses its own tokenizer and checkpoint. No production Afrispeech checkpoint is released; native linguistic review remains pending.
 
 ## Initial milestones
 
@@ -154,3 +154,5 @@ Next continuation: [5,000 to 10,000 steps with isolated W&B tracking](docs/POCKE
 Broader inference checks: [five-input, three-seed punctuation validation](docs/PUNCTUATION_VALIDATION_V2.md). Global normalization remains disabled pending review.
 
 Separate-language adaptation: [Igbo and Hausa alignment, tokenizer checks and gated pilots](docs/SEPARATE_IGBO_HAUSA_PILOTS.md). Live job state and artifacts remain on HiPerGator outside Git.
+
+Continuation: [Igbo/Hausa 1,000-to-5,000 training and matched listening comparison](docs/IGBO_HAUSA_CONTINUATION_5000.md).
