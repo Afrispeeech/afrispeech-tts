@@ -22,5 +22,16 @@ class ContinuationPolicy(unittest.TestCase):
         self.source['rl']['enabled']=True;self.candidate['rl']['enabled']=True
         with self.assertRaises(ValueError):check_config(self.source,self.candidate)
 
+    def test_10000_requires_5000_source_and_preserves_settings(self):
+        source=copy.deepcopy(self.candidate)
+        candidate=copy.deepcopy(source);candidate.update(run_dir='ten-thousand',max_steps=10000)
+        check_config(source,candidate,target_step=10000)
+        with self.assertRaises(ValueError):check_config(self.source,candidate,target_step=10000)
+        candidate['optim']['lr']=.0001
+        with self.assertRaises(ValueError):check_config(source,candidate,target_step=10000)
+
+    def test_unsupported_target_is_rejected(self):
+        with self.assertRaises(ValueError):check_config(self.source,self.candidate,target_step=15000)
+
 
 if __name__=='__main__':unittest.main()
