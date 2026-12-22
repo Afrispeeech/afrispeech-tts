@@ -25,6 +25,7 @@ function render(){pause();const gid=$('group').value,kind=$('condition').value,s
  if(row.samples_over_pcm16_range){const note=n('details');note.append(n('summary',null,'Audio export note'),n('p',null,row.samples_over_pcm16_range+' generated samples exceeded the WAV export range. Check for audible distortion.'));card.append(note)}
  field(card,record,'coverage','Overall word coverage',coverage,key+'-'+w);
  if(hasEnglish)field(card,record,'englishCoverage','English word coverage',coverage,key+'-'+w);
+ if(hasEnglish)field(card,record,'englishPronunciation','English pronunciation',[['clear','Clear and understandable'],['needs_work','Needs improvement'],['unclear','Mostly unclear'],['unsure','Unsure']],key+'-'+w);
  if(hasNative)field(card,record,'nativeCoverage',names[language]+' word coverage',coverage,key+'-'+w);
  field(card,record,'ending','Complete ending',[['complete','Full ending spoken'],['partial','Partly missing'],['missing','Ending missing'],['unsure','Unsure']],key+'-'+w);
  field(card,record,'repetition','Repetition or added speech',[['none','None noticed'],['some','Some'],['severe','Severe'],['unsure','Unsure']],key+'-'+w);
