@@ -2,7 +2,9 @@
 import argparse
 import hashlib
 import json
+import copy
 from pathlib import Path
+import shutil
 import threading
 import zipfile
 from export_separate_language_listening import read, write
@@ -95,6 +97,21 @@ def prepare(tts_root,out):
     print(json.dumps({'inputs':len(inputs),'expected_outputs':len(inputs)*6,'models':models}),flush=True)
 
 
+def prepare_single(source,out):
+    source,out=Path(source),Path(out)
+    if sha(source/'private-metadata.json')!=(source/'private-metadata.sha256').read_text():raise ValueError('Source metadata changed')
+    d=copy.deepcopy(read(source/'private-metadata.json'))
+    (out/'audio').mkdir(parents=True,exist_ok=False)
+    for row in list(d['voices'].values())+list(d['references'].values()):
+        if sha(source/row['audio'])!=row['sha256']:raise ValueError('Reference changed')
+        shutil.copyfile(source/row['audio'],out/row['audio'])
+    d.update(pack_id='english-codeswitch-singlecall-v1',max_tokens=10000,single_call_required=True,
+             generation_mode='single generation call per prompt; 10000-token splitting threshold; exactly one prepared chunk required',
+             source_preparation_sha256=sha(source/'private-metadata.json'))
+    write(out/'private-metadata.json',d);(out/'private-metadata.sha256').write_text(sha(out/'private-metadata.json'))
+    print(json.dumps({'inputs':len(d['inputs']),'expected_outputs':len(d['inputs'])*6,'single_call_required':True}),flush=True)
+
+
 def generate(out,shard):
     import numpy as np
     import soundfile as sf
@@ -114,16 +131,17 @@ def generate(out,shard):
     config=out/('inference-'+str(shard)+'.yaml');config.write_text(yaml.safe_dump(cfg));torch.set_num_threads(2)
     model=TTSModel.load_model(config=config,checkpoint=Path(asset['checkpoint']));model.load_training_checkpoint(Path(asset['checkpoint']),use_ema=kind=='ema');model.eos_threshold=d['eos_threshold']
     if any(v.is_floating_point() and not torch.isfinite(v).all() for v in model.state_dict().values()):raise ValueError('Nonfinite loaded model')
-    state=model.get_state_for_audio_prompt(Path(voice['source_path']));results=[]
+    state=model.get_state_for_audio_prompt(Path(voice['source_path']));results=[];max_tokens=d['max_tokens']
     for item in [i for i in d['inputs'] if i['language']==lang]:
-        chunks=split_into_best_sentences(model.flow_lm.conditioner.tokenizer,item['text'],50,model.pad_with_spaces_for_short_inputs,
+        chunks=split_into_best_sentences(model.flow_lm.conditioner.tokenizer,item['text'],max_tokens,model.pad_with_spaces_for_short_inputs,
             remove_semicolons=model.remove_semicolons,append_terminal_punctuation=model.append_terminal_punctuation,
             capitalize_first_letter=model.capitalize_first_letter,replace_characters=model.replace_characters)
         prepared=[prepare_text_prompt(c,model.pad_with_spaces_for_short_inputs,model.remove_semicolons,
             model.append_terminal_punctuation,model.capitalize_first_letter,model.replace_characters)[0] for c in chunks]
         if words(' '.join(prepared))!=words(item['text']):raise ValueError('Inference changed words or tone marks')
+        if d.get('single_call_required') and len(prepared)!=1:raise ValueError('Single-call prompt was split')
         torch.manual_seed(seed);stop=threading.Event();parts=[];total=0;capped=False
-        stream=model.generate_audio_stream(state,item['text'],max_tokens=50,copy_state=True,stop=stop)
+        stream=model.generate_audio_stream(state,item['text'],max_tokens=max_tokens,copy_state=True,stop=stop)
         for part in stream:
             part=part.detach().cpu().flatten();room=45*model.sample_rate-total;parts.append(part[:room]);total+=min(room,len(part))
             if total>=45*model.sample_rate:capped=True;stop.set();stream.close();break
@@ -148,13 +166,15 @@ def collect(out):
         results.extend(read(out/('results-'+str(i)+'.json')))
     expected={(i['id'],w,s) for i in d['inputs'] for w in WEIGHTS for s in SEEDS}
     if len(results)!=len(expected) or {(r['input_id'],r['weights'],r['seed']) for r in results}!=expected:raise ValueError('Incomplete condition matrix')
+    if d.get('single_call_required') and any(len(r['prepared_chunks'])!=1 for r in results):raise ValueError('Single-call coverage failed')
     for row in results+list(d['voices'].values())+list(d['references'].values()):
         if sha(out/row['audio'])!=row['sha256']:raise ValueError('Audio hash changed')
         a,rate=sf.read(out/row['audio'],dtype='float32')
         if not len(a) or not np.isfinite(a).all() or not np.any(a) or rate!=row['sample_rate']:raise ValueError('Corrupt/silent export')
     del d['assets'];d['voices']={l:{k:v for k,v in r.items() if k!='source_path'} for l,r in d['voices'].items()}
     write(out/'metadata.json',d);report=dict(d,metadata_sha256=sha(out/'metadata.json'),results=results,
-        generated_outputs=len(results),duration_caps=sum(r['capped'] for r in results),human_review_pending=True)
+        generated_outputs=len(results),duration_caps=sum(r['capped'] for r in results),human_review_pending=True,
+        single_chunk_outputs=sum(len(r['prepared_chunks'])==1 for r in results))
     write(out/'report.json',report)
     files={'report.json','metadata.json'}|{r['audio'] for r in results+list(d['voices'].values())+list(d['references'].values())}
     with zipfile.ZipFile(out.with_suffix('.zip'),'w',zipfile.ZIP_DEFLATED) as z:
@@ -164,8 +184,10 @@ def collect(out):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);p.add_argument('--tts-root',type=Path)
-    p.add_argument('--mode',choices=['prepare','generate','collect'],required=True);p.add_argument('--shard',type=int,choices=range(18));a=p.parse_args()
+    p.add_argument('--mode',choices=['prepare','prepare-single','generate','collect'],required=True);p.add_argument('--source-out',type=Path)
+    p.add_argument('--shard',type=int,choices=range(18));a=p.parse_args()
     if a.mode=='prepare':prepare(a.tts_root,a.out)
+    elif a.mode=='prepare-single':prepare_single(a.source_out,a.out)
     elif a.mode=='collect':collect(a.out)
     else:
         if a.shard is None:p.error('--shard required')
