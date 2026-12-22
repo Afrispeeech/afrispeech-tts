@@ -8,7 +8,7 @@ Build and evaluate speech synthesis for Nigerian English, Nigerian Pidgin, Yorù
 
 ## Status
 
-Yoruba supervised Pocket experiments have reached 11,000 steps, with matched control-versus-pacing listening comparisons prepared. Independent Igbo and Hausa models completed 5,000 steps; matched listening showed improvement with remaining omissions, so continuations to 10,000 are submitted. Each language uses its own tokenizer and checkpoint. No production Afrispeech checkpoint is released; native linguistic review remains pending.
+Yoruba supervised Pocket experiments have reached 11,000 steps, with matched control-versus-pacing listening comparisons prepared. Independent Igbo and Hausa models completed 10,000 steps, with matched 5,000-versus-10,000 RAW/EMA listening comparisons ready for review. Each language uses its own tokenizer and checkpoint. No production Afrispeech checkpoint is released; native linguistic review remains pending.
 
 ## Initial milestones
 

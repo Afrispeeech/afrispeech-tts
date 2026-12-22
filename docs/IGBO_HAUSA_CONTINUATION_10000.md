@@ -11,3 +11,9 @@ The `raw-ema-10000-review-v1.zip` artifact includes reference audio, new and his
 Checks: four continuation-policy tests cover both allowed transitions, unchanged data/batch/learning rate, wrong source step, unsupported targets and RL rejection. UI fixture checks cover the paired current/historical players, language/text/seed switching, ratings, Unicode notes, persistence and review export/import. Fixture audio is not a 10,000-step result; real audio and checkpoint checks occur after training. Word coverage, endings, pronunciation, tones and pacing still require listening review.
 
 Live job and tracking state is stored in `continuation-10000-state.json` beside the prepared TTS language-training stage, outside public Git. Submitted jobs are not a claim of completed training or improved linguistic quality.
+
+## Completed results
+
+Both models completed 10,000 steps with exit code zero. Igbo ran 5h 29m 52s; Hausa ran 5h 47m 33s. Both passed finite training/validation, model/EMA/optimizer, and exported inference-model reload checks. Final validation objective loss was 0.2134 for Igbo (5,000: 0.2212) and 0.2475 for Hausa (5,000: 0.2407). These objectives are not word-error or tone-accuracy scores; the Hausa increase does not by itself establish audible regression or improvement.
+
+All 96 new RAW/EMA outputs and 96 historical 5,000-step recordings completed. No new recording hit the 30-second cap. The 210 WAV files, including human references and voice prompts, passed local hash/header/duration checks, and historical generation hashes match the original 5,000-step pack. Metadata SHA-256: `ba2092f0291648e7219a38a84cb65910bfe635ef36b7268d5e45388842ca987b`. The real-data UI passed language/text/seed switching, persistence and review export/import checks, alongside regression checks of both earlier pages. Native word, ending and tone judgments remain pending.
