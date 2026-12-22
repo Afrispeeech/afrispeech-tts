@@ -33,5 +33,15 @@ class ContinuationPolicy(unittest.TestCase):
     def test_unsupported_target_is_rejected(self):
         with self.assertRaises(ValueError):check_config(self.source,self.candidate,target_step=15000)
 
+    def test_20000_requires_verified_transition_from_10000(self):
+        source=copy.deepcopy(self.candidate);source['max_steps']=10000
+        candidate=copy.deepcopy(source);candidate.update(run_dir='twenty-thousand',max_steps=20000)
+        check_config(source,candidate,target_step=20000)
+        for wrong_step in [1000,5000,20000]:
+            wrong=copy.deepcopy(source);wrong['max_steps']=wrong_step
+            with self.subTest(source_step=wrong_step),self.assertRaises(ValueError):check_config(wrong,candidate,target_step=20000)
+        candidate['data']['train_jsonl']='changed-data'
+        with self.assertRaises(ValueError):check_config(source,candidate,target_step=20000)
+
 
 if __name__=='__main__':unittest.main()

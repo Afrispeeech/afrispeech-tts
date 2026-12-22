@@ -1,4 +1,4 @@
-"""Frozen matched listening comparisons for the 5,000 and 10,000-step continuations."""
+"""Frozen matched listening comparisons for bounded language continuations."""
 import argparse
 import copy
 import json
@@ -7,18 +7,19 @@ import shutil
 import zipfile
 from export_separate_language_listening import LANGUAGES, generate, collect, read, write
 from prepare_mms_training_data import sha
+from continue_separate_pocket_language import TRANSITIONS
 
 PACK='raw-ema-5000-review-v1'
 
 
 def pack_for_step(target_step):
-    if target_step not in (5000,10000):raise ValueError('Unsupported comparison step')
+    if target_step not in TRANSITIONS:raise ValueError('Unsupported comparison step')
     return 'raw-ema-%d-review-v1' % target_step
 
 
 def prepare(stage,target_step=5000):
-    pack=pack_for_step(target_step);start_step=1000 if target_step==5000 else 5000
-    stage=Path(stage);source=stage/('raw-ema-listening-v1' if start_step==1000 else 'raw-ema-5000-review-v1');out=stage/pack
+    pack=pack_for_step(target_step);start_step=TRANSITIONS[target_step]
+    stage=Path(stage);source=stage/('raw-ema-listening-v1' if start_step==1000 else 'raw-ema-%d-review-v1' % start_step);out=stage/pack
     old=read(source/'report.json');private=read(source/'private-metadata.json')
     if not (source/'_SUCCESS').is_file() or sha(source/'metadata.json')!=old['metadata_sha256'] or sha(source/'private-metadata.json')!=(source/'private-metadata.sha256').read_text():
         raise ValueError('Original listening pack changed')
@@ -58,7 +59,7 @@ def prepare(stage,target_step=5000):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--stage',type=Path,required=True)
     p.add_argument('--mode',choices=['prepare','generate','collect'],required=True);p.add_argument('--shard',type=int,choices=range(12))
-    p.add_argument('--target-step',type=int,choices=[5000,10000],default=5000)
+    p.add_argument('--target-step',type=int,choices=sorted(TRANSITIONS),default=5000)
     a=p.parse_args()
     if a.mode=='prepare':prepare(a.stage,a.target_step)
     elif a.mode=='collect':

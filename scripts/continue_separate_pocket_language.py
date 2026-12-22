@@ -9,10 +9,12 @@ import uuid
 from prepare_mms_training_data import sha
 from pocket_wandb_logger import write_json
 
+TRANSITIONS = {5000: 1000, 10000: 5000, 20000: 10000}
+
 
 def check_config(source, config, target_step=5000):
-    if target_step not in (5000, 10000): raise ValueError('Unsupported continuation target')
-    start_step = 1000 if target_step == 5000 else 5000
+    if target_step not in TRANSITIONS: raise ValueError('Unsupported continuation target')
+    start_step = TRANSITIONS[target_step]
     expected = copy.deepcopy(source)
     expected.update(run_dir=config['run_dir'], max_steps=target_step, log_freq=20, valid_freq=500,
                     ckpt_freq=500, num_ckpt_keep=5)
@@ -24,9 +26,9 @@ def check_config(source, config, target_step=5000):
 
 def prepare(root, language, target_step=5000):
     import yaml
-    if target_step not in (5000, 10000): raise ValueError('Unsupported continuation target')
-    start_step = 1000 if target_step == 5000 else 5000
-    root = Path(root); old = root / ('pilot-training' if start_step == 1000 else 'continuation-5000'); out = root / ('continuation-' + str(target_step))
+    if target_step not in TRANSITIONS: raise ValueError('Unsupported continuation target')
+    start_step = TRANSITIONS[target_step]
+    root = Path(root); old = root / ('pilot-training' if start_step == 1000 else 'continuation-'+str(start_step)); out = root / ('continuation-' + str(target_step))
     plan = json.loads((old / 'plan.json').read_text())
     verified = json.loads((old / 'verification.json').read_text())
     if plan['language'] != language or not (old / '_VERIFIED').is_file() or verified['step'] != start_step:
@@ -39,7 +41,7 @@ def prepare(root, language, target_step=5000):
     if sha(config['model_overrides']['flow_lm.lookup_table.tokenizer_path']) != plan['tokenizer_json_sha256']:
         raise ValueError('Tokenizer changed')
     if sha(config['model_config']) != plan['teacher_config_sha256']: raise ValueError('Teacher config changed')
-    review = root.parent / ('raw-ema-listening-v1' if start_step == 1000 else 'raw-ema-5000-review-v1')
+    review = root.parent / ('raw-ema-listening-v1' if start_step == 1000 else 'raw-ema-%d-review-v1' % start_step)
     report = json.loads((review / 'report.json').read_text())
     if not (review / '_SUCCESS').is_file() or sha(review / 'metadata.json') != report['metadata_sha256']:
         raise ValueError('Frozen source review incomplete or changed')
@@ -58,7 +60,7 @@ def prepare(root, language, target_step=5000):
         config_sha256=sha(path), source_plan_sha256=sha(old / 'plan.json'),
         source_config_sha256=sha(old / 'config.yaml'), source_review_metadata_sha256=report['metadata_sha256'],
         wandb_run_id=uuid.uuid4().hex[:12], quality_accepted=False,
-        owner_feedback=('Both 1,000-step language models still omit words' if start_step == 1000 else '5,000 is better, but some words are still missing')+'; continue supervised training and compare again',
+        owner_feedback=('Both 1,000-step language models still omit words' if start_step == 1000 else '{:,} is better, but some words are still missing'.format(start_step))+'; continue supervised training and compare again',
         initialization='Resume %d-step RAW model, EMA and AdamW state; unchanged data, tokenizer, learning rate and objective' % start_step)
     write_json(out / 'plan.json', provenance); (out / '_SUCCESS').touch()
     print(json.dumps({'language':language,'start_step':start_step,'target_step':target_step,'wandb_run_id':provenance['wandb_run_id']}),flush=True)
@@ -71,8 +73,8 @@ def worker(root, pocket, out):
     plan = json.loads((out / 'plan.json').read_text())
     config = yaml.safe_load((out / 'config.yaml').read_text())
     start_step, target_step = plan['start_step'], plan['target_step']
-    if (start_step,target_step) not in [(1000,5000),(5000,10000)]: raise ValueError('Unexpected resume bounds')
-    source = root / ('pilot-training' if start_step == 1000 else 'continuation-5000')
+    if TRANSITIONS.get(target_step) != start_step: raise ValueError('Unexpected resume bounds')
+    source = root / ('pilot-training' if start_step == 1000 else 'continuation-'+str(start_step))
     if not (out / '_SUCCESS').is_file() or sha(out / 'config.yaml') != plan['config_sha256'] or sha(source / 'config.yaml') != plan['source_config_sha256']:
         raise ValueError('Continuation plan changed')
     check_config(yaml.safe_load((source / 'config.yaml').read_text()),config,target_step)
@@ -104,7 +106,7 @@ if __name__=='__main__':
     p.add_argument('--root',type=Path,required=True);p.add_argument('--pocket',type=Path)
     p.add_argument('--language',choices=['igbo','hausa']);p.add_argument('--mode',choices=['prepare','launch','worker'],required=True)
     p.add_argument('--output',type=Path);p.add_argument('--logging-python',type=Path)
-    p.add_argument('--target-step',type=int,choices=[5000,10000],default=5000)
+    p.add_argument('--target-step',type=int,choices=sorted(TRANSITIONS),default=5000)
     a=p.parse_args()
     if a.mode=='prepare': prepare(a.root,a.language,a.target_step)
     elif a.mode=='worker': worker(a.root,a.pocket,a.output)
