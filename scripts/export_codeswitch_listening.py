@@ -112,6 +112,40 @@ def prepare_single(source,out):
     print(json.dumps({'inputs':len(d['inputs']),'expected_outputs':len(d['inputs'])*6,'single_call_required':True}),flush=True)
 
 
+def prepare_20000(source,out,tts_root):
+    """Freeze the previous comparison; change only Igbo/Hausa checkpoint identity."""
+    source,out,tts_root=Path(source),Path(out),Path(tts_root)
+    if not (source/'_SUCCESS').is_file():raise ValueError('Source pack incomplete')
+    if sha(source/'private-metadata.json')!=(source/'private-metadata.sha256').read_text():raise ValueError('Source metadata changed')
+    d=copy.deepcopy(read(source/'private-metadata.json'))
+    prior=read(source/'report.json')
+    if not d.get('single_call_required') or prior['single_chunk_outputs']!=216:raise ValueError('Source is not single-call')
+    for lang in ['igbo','hausa']:
+        train=tts_root/'language-training/2026-12-19-v1'/lang/'continuation-20000'
+        verified=read(train/'verification.json')
+        if not (train/'_VERIFIED').is_file() or read(train/'training-exit.json')['exit_code']!=0 or verified['step']!=20000:raise ValueError('Unverified 20000 checkpoint')
+        if not all(verified[k] for k in ['finite_training_and_validation_metrics','finite_model_ema_optimizer','exported_model_reloaded']):raise ValueError('Checkpoint verification failed')
+        checkpoint=train/'run/checkpoint_00020000.pt'
+        if sha(checkpoint)!=verified['checkpoint_sha256']:raise ValueError('Checkpoint changed')
+        d['models'][lang].update(step=20000,variant='20,000-step separate-language model; matched to the frozen 10,000-step code-switch pack',checkpoint_sha256=verified['checkpoint_sha256'])
+        d['assets'][lang]['checkpoint']=str(checkpoint)
+    (out/'audio').mkdir(parents=True,exist_ok=False)
+    for row in list(d['voices'].values())+list(d['references'].values()):
+        if sha(source/row['audio'])!=row['sha256']:raise ValueError('Source reference changed')
+        shutil.copyfile(source/row['audio'],out/row['audio'])
+    for shard in range(6):
+        rows=read(source/('results-'+str(shard)+'.json'))
+        for row in rows:
+            if row['language']!='yoruba' or sha(source/row['audio'])!=row['sha256']:raise ValueError('Yoruba reuse changed')
+            shutil.copyfile(source/row['audio'],out/row['audio'])
+        write(out/('results-'+str(shard)+'.json'),rows);(out/('_SUCCESS-'+str(shard))).touch()
+    d.update(pack_id='english-codeswitch-singlecall-20000-v1',comparison_source_pack=prior['pack_id'],
+             comparison_source_metadata_sha256=prior['metadata_sha256'],reused_languages=['yoruba'],
+             regenerated_languages=['igbo','hausa'],source_preparation_sha256=sha(source/'private-metadata.json'))
+    write(out/'private-metadata.json',d);(out/'private-metadata.sha256').write_text(sha(out/'private-metadata.json'))
+    print(json.dumps({'expected_outputs':216,'reused_yoruba_outputs':72,'new_outputs':144,'models':d['models']}),flush=True)
+
+
 def generate(out,shard):
     import numpy as np
     import soundfile as sf
@@ -184,10 +218,11 @@ def collect(out):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);p.add_argument('--tts-root',type=Path)
-    p.add_argument('--mode',choices=['prepare','prepare-single','generate','collect'],required=True);p.add_argument('--source-out',type=Path)
+    p.add_argument('--mode',choices=['prepare','prepare-single','prepare-20000','generate','collect'],required=True);p.add_argument('--source-out',type=Path)
     p.add_argument('--shard',type=int,choices=range(18));a=p.parse_args()
     if a.mode=='prepare':prepare(a.tts_root,a.out)
     elif a.mode=='prepare-single':prepare_single(a.source_out,a.out)
+    elif a.mode=='prepare-20000':prepare_20000(a.source_out,a.out,a.tts_root)
     elif a.mode=='collect':collect(a.out)
     else:
         if a.shard is None:p.error('--shard required')
