@@ -129,16 +129,18 @@ def configure(root):
         train+=rows(p/'train.jsonl');valid+=rows(p/'val.jsonl');coverage+=rows(p/'quarantine.jsonl')
     inputs=rows(root/'train-clean.jsonl')+rows(root/'val-clean.jsonl')
     allrows=train+valid+coverage
-    if len(allrows)!=len(inputs) or len({r['path'] for r in allrows})!=len(inputs):raise ValueError('Alignment coverage mismatch')
+    if len(allrows)!=len(inputs) or {r['path'] for r in allrows}!={r['path'] for r in inputs} or len({r['path'] for r in allrows})!=len(inputs):raise ValueError('Alignment coverage mismatch')
     originals={r['path']:r for r in inputs}
     for r in train+valid:
         if r['transcript']!=originals[r['path']]['transcript'] or [w['word'] for w in r['words']]!=r['transcript'].split():raise ValueError('Aligned transcript changed')
-    train=take_hours(order(train,'codeswitch-final-v1'),6)
     if len(valid)<128:raise ValueError('Insufficient code-switch validation')
     source=YOR/'pacing-training-v1/control';oldplan=read(source/'plan.json');cfg=yaml.safe_load((source/'config.yaml').read_text())
     if digest(source/'config.yaml')!=oldplan['config_sha256']:raise ValueError('Original config changed')
     if digest(cfg['data']['train_jsonl'])!=oldplan['train_sha256'] or digest(cfg['data']['valid_jsonl'])!=oldplan['validation_sha256']:raise ValueError('Original replay source changed')
     oldvalid=rows(cfg['data']['valid_jsonl']);blocked={text_key(r['transcript']) for r in valid+oldvalid}
+    historical_overlap=[r for r in train if text_key(r['transcript']) in blocked]
+    lines(root/'historical-validation-text-exclusions.jsonl',historical_overlap)
+    train=take_hours(order([r for r in train if text_key(r['transcript']) not in blocked],'codeswitch-final-v1'),6)
     replay=take_hours(order([r for r in rows(cfg['data']['train_jsonl']) if text_key(r['transcript']) not in blocked],'yoruba-replay-v1'),2)
     if any(text_key(r['transcript']) in blocked for r in train+replay):raise ValueError('Training validation text overlap')
     if digest(source/'run/checkpoint_00011000.pt')!=START_SHA or read(source/'training-exit.json')['exit_code']!=0:raise ValueError('Invalid original checkpoint')
@@ -155,7 +157,9 @@ def configure(root):
         'codeswitch_hours':sum(r['duration'] for r in train)/3600,'replay_hours':sum(r['duration'] for r in replay)/3600,'training_rows':len(train)+len(replay),'code_switch_validation_rows':len(valid),'monolingual_validation_rows':len(oldvalid),
         'wandb_run_id':uuid.uuid4().hex[:12],'quality_accepted':False,'rl_enabled':False,'test_used':False,'word_tone_text_modified':False,
         'sampling':'Supervised bilingual adaptation plus monolingual replay; no individual YECS speaker target or cloning demo','final_punctuation_dropout':0.,'validation_scope':'Mixed objective over held-out code-switching and original Yoruba; not directly comparable to previous monolingual-only validation loss'}
-    write_json(stage/'plan.json',plan);(stage/'_READY').touch();print(json.dumps(plan),flush=True)
+    write_json(stage/'plan.json',plan);(stage/'_READY').touch()
+    state=read(root/'state.json');state.update(status='prepared; training dependency released',final_plan=plan,alignment_status='all four shards completed');write_json(root/'state.json',state)
+    print(json.dumps(plan),flush=True)
 
 def worker(root,pocket):
     import yaml,torch
@@ -175,7 +179,9 @@ def worker(root,pocket):
         run=original(path)
         steps={int(v['step'].item() if isinstance(v['step'],torch.Tensor) else v['step']) for v in run.optimizer.state_dict()['state'].values() if 'step' in v}
         if run.start_step!=11000 or run.args.max_steps!=12000 or run.ema is None or steps!={11000} or abs(lr_at(11000,run.args)-2e-5)>1e-12:raise ValueError('Resume model, optimizer, EMA or LR differs from plan')
-        write_json(stage/'_RESUME_VERIFIED',{'step':run.start_step,'optimizer_steps':sorted(steps),'learning_rate':2e-5});return run
+        write_json(stage/'_RESUME_VERIFIED',{'step':run.start_step,'optimizer_steps':sorted(steps),'learning_rate':2e-5})
+        state=read(root/'state.json');state.update(status='training_running',resume_verified=True,start_step=11000,target_step=12000);write_json(root/'state.json',state)
+        return run
     upstream.setup=checked;upstream.main(str(stage/'config.yaml'))
 
 def track(root,mode):
@@ -231,6 +237,7 @@ def launch(root,pocket,logging_python):
     finally:
         if process is not None and process.poll() is None:process.terminate();process.wait(timeout=30)
         write_json(stage/'training-exit.json',{'exit_code':code})
+        state=read(root/'state.json');state.update(status='completed_verified' if code==0 else 'training_failed',training_exit_code=code);write_json(root/'state.json',state)
         try:logger.wait(timeout=45)
         except subprocess.TimeoutExpired:logger.terminate();logger.wait(timeout=10)
         for f in handles:f.close()
