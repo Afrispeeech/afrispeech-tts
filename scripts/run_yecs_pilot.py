@@ -9,6 +9,10 @@ START_SHA='50956604648e21e9bcd8e25b31097095bb8471e9b0d3b1610a01381dba1a7b98'
 def read(p):return json.loads(Path(p).read_text(encoding='utf-8'))
 def rows(p):return [json.loads(x) for x in Path(p).read_text(encoding='utf-8').splitlines() if x.strip()]
 def lines(p,items):Path(p).write_text(''.join(json.dumps(x,ensure_ascii=False)+'\n' for x in items),encoding='utf-8')
+def run_state(root,stage_name,**updates):
+    state=read(root/'state.json')
+    target=state if stage_name=='pilot' else state.setdefault('continuation_20000',{})
+    target.update(updates);write_json(root/'state.json',state)
 def order(items,seed):return sorted(items,key=lambda r:hashlib.sha256((seed+r['path']).encode()).hexdigest())
 def take_hours(items,hours):
     chosen=[];secs=0
@@ -161,13 +165,18 @@ def configure(root):
     state=read(root/'state.json');state.update(status='prepared; training dependency released',final_plan=plan,alignment_status='all four shards completed');write_json(root/'state.json',state)
     print(json.dumps(plan),flush=True)
 
-def worker(root,pocket):
+def worker(root,pocket,stage_name='pilot'):
     import yaml,torch
-    root,pocket=Path(root),Path(pocket);stage=root/'pilot';plan=read(stage/'plan.json');cfg=yaml.safe_load((stage/'config.yaml').read_text())
+    root,pocket=Path(root),Path(pocket);stage=root/stage_name;plan=read(stage/'plan.json');cfg=yaml.safe_load((stage/'config.yaml').read_text())
+    start,target=plan['start_step'],plan['target_step']
+    if (stage_name,start,target) not in [('pilot',11000,12000),('continuation-20000',12000,20000)]:raise ValueError('Unsupported run bounds')
+    if stage_name=='continuation-20000':
+        from continue_yecs_pilot import validate_plan
+        validate_plan(root)
     if not (stage/'_READY').is_file() or digest(stage/'config.yaml')!=plan['config_sha256']:raise ValueError('Pilot config changed')
     for s,k in [('train','train_jsonl'),('validation','valid_jsonl')]:
         if digest(cfg['data'][k])!=plan['manifest_sha256'][s]:raise ValueError('Manifest changed')
-    for n,k in [('checkpoint_00011000.pt','checkpoint_sha256'),('optim_00011000.pt','optimizer_sha256')]:
+    for n,k in [('checkpoint_%08d.pt'%start,'checkpoint_sha256'),('optim_%08d.pt'%start,'optimizer_sha256')]:
         if digest(stage/'run'/n)!=plan[k]:raise ValueError('Initial state changed')
     if digest(cfg['model_overrides']['flow_lm.lookup_table.tokenizer_path'])!=plan['tokenizer_sha256']:raise ValueError('Tokenizer changed')
     if cfg.get('rl',{}).get('enabled') or cfg.get('refl',{}).get('enabled') or cfg['reset_text_embedding']:raise ValueError('Unexpected objective or embedding reset')
@@ -178,16 +187,16 @@ def worker(root,pocket):
     def checked(path):
         run=original(path)
         steps={int(v['step'].item() if isinstance(v['step'],torch.Tensor) else v['step']) for v in run.optimizer.state_dict()['state'].values() if 'step' in v}
-        if run.start_step!=11000 or run.args.max_steps!=12000 or run.ema is None or steps!={11000} or abs(lr_at(11000,run.args)-2e-5)>1e-12:raise ValueError('Resume model, optimizer, EMA or LR differs from plan')
+        if run.start_step!=start or run.args.max_steps!=target or run.ema is None or steps!={start} or abs(lr_at(start,run.args)-plan['learning_rate'])>1e-12:raise ValueError('Resume model, optimizer, EMA or LR differs from plan')
         write_json(stage/'_RESUME_VERIFIED',{'step':run.start_step,'optimizer_steps':sorted(steps),'learning_rate':2e-5})
-        state=read(root/'state.json');state.update(status='training_running',resume_verified=True,start_step=11000,target_step=12000);write_json(root/'state.json',state)
+        run_state(root,stage_name,status='training_running',resume_verified=True,start_step=start,target_step=target)
         return run
     upstream.setup=checked;upstream.main(str(stage/'config.yaml'))
 
-def track(root,mode):
+def track(root,mode,stage_name='pilot'):
     import wandb
-    root=Path(root);stage=root/'pilot';plan=read(stage/'plan.json');settings=read(YOR/'wandb-settings.json')
-    run=wandb.init(project=settings['project'],entity=settings.get('entity'),id=plan['wandb_run_id'],name='yoruba-yecs-6h-plus-2h-replay-11000-to-12000',mode=mode,dir=str(stage),save_code=False,
+    root=Path(root);stage=root/stage_name;plan=read(stage/'plan.json');settings=read(YOR/'wandb-settings.json')
+    run=wandb.init(project=settings['project'],entity=settings.get('entity'),id=plan['wandb_run_id'],name='yoruba-yecs-%d-to-%d'%(plan['start_step'],plan['target_step']),mode=mode,dir=str(stage),save_code=False,
         settings=wandb.Settings(console='off',disable_code=True,disable_git=True,x_disable_stats=True,init_timeout=30),config=plan)
     run.define_metric('global_step')
     for p in ['train','validation','checkpoint']:run.define_metric(p+'/*',step_metric='global_step')
@@ -202,12 +211,13 @@ def track(root,mode):
             time.sleep(1)
     finally:run.finish()
 
-def launch(root,pocket,logging_python):
-    root=Path(root);stage=root/'pilot';env=os.environ.copy();env.pop('WANDB_API_KEY',None)
+def launch(root,pocket,logging_python,stage_name='pilot'):
+    root=Path(root);stage=root/stage_name;env=os.environ.copy();env.pop('WANDB_API_KEY',None)
+    target_step=read(stage/'plan.json')['target_step']
     logger=None;handles=[];ready=False
     for mode in ['online','offline']:
         f=(stage/('wandb-'+mode+'.log')).open('a');handles.append(f)
-        logger=subprocess.Popen([str(logging_python),__file__,'--root',str(root),'--mode','track','--tracking-mode',mode],env=env,stdout=f,stderr=subprocess.STDOUT)
+        logger=subprocess.Popen([str(logging_python),__file__,'--root',str(root),'--stage',stage_name,'--mode','track','--tracking-mode',mode],env=env,stdout=f,stderr=subprocess.STDOUT)
         until=time.monotonic()+45
         while time.monotonic()<until and logger.poll() is None:
             p=stage/'wandb-status.json'
@@ -218,7 +228,7 @@ def launch(root,pocket,logging_python):
     if not ready:raise ValueError('Logging unavailable online and offline')
     code=1;process=None
     try:
-        process=subprocess.Popen([sys.executable,__file__,'--root',str(root),'--pocket',str(pocket),'--mode','worker'],env=env)
+        process=subprocess.Popen([sys.executable,__file__,'--root',str(root),'--stage',stage_name,'--pocket',str(pocket),'--mode','worker'],env=env)
         tail=ProgressTail(stage/'run/progress.jsonl')
         while process.poll() is None:
             for e in tail.read():scalar_event(e) # stop the run if monitored scalars become nonfinite
@@ -230,24 +240,24 @@ def launch(root,pocket,logging_python):
             # Reuse the established checkpoint/optimizer and inference reload verifier.
             (root/'tokenizer').mkdir(exist_ok=True)
             shutil.copyfile(YOR/'teacher-local.yaml',root/'teacher-local.yaml');shutil.copyfile(YOR/'tokenizer/tokenizer.json',root/'tokenizer/tokenizer.json')
-            try:verify(root,'pilot',12000)
+            try:verify(root,stage_name,target_step)
             except Exception:
                 code=1
                 raise
     finally:
         if process is not None and process.poll() is None:process.terminate();process.wait(timeout=30)
         write_json(stage/'training-exit.json',{'exit_code':code})
-        state=read(root/'state.json');state.update(status='completed_verified' if code==0 else 'training_failed',training_exit_code=code);write_json(root/'state.json',state)
+        run_state(root,stage_name,status='completed_verified' if code==0 else 'training_failed',training_exit_code=code)
         try:logger.wait(timeout=45)
         except subprocess.TimeoutExpired:logger.terminate();logger.wait(timeout=10)
         for f in handles:f.close()
     return code
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--mode',choices=['qc','align','configure','worker','track','launch'],required=True);p.add_argument('--pocket',type=Path);p.add_argument('--shard',type=int,choices=range(4));p.add_argument('--logging-python',type=Path);p.add_argument('--tracking-mode',choices=['online','offline']);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--mode',choices=['qc','align','configure','worker','track','launch'],required=True);p.add_argument('--pocket',type=Path);p.add_argument('--shard',type=int,choices=range(4));p.add_argument('--logging-python',type=Path);p.add_argument('--tracking-mode',choices=['online','offline']);p.add_argument('--stage',choices=['pilot','continuation-20000'],default='pilot');a=p.parse_args()
     if a.mode=='qc':qc(a.root)
     elif a.mode=='align':align(a.root,a.pocket,a.shard)
     elif a.mode=='configure':configure(a.root)
-    elif a.mode=='worker':worker(a.root,a.pocket)
-    elif a.mode=='track':track(a.root,a.tracking_mode)
-    else:sys.exit(launch(a.root,a.pocket,a.logging_python))
+    elif a.mode=='worker':worker(a.root,a.pocket,a.stage)
+    elif a.mode=='track':track(a.root,a.tracking_mode,a.stage)
+    else:sys.exit(launch(a.root,a.pocket,a.logging_python,a.stage))

@@ -66,6 +66,39 @@ def prepare(root,out):
 def generate(out,shard):
     engine.LANGUAGES=ARMS
     engine.generate(out,shard)
+def prepare_20000(root,out):
+    root,out=Path(root),Path(out);source=root/'listening-review-v1';stage=root/'continuation-20000'
+    if not (source/'_SUCCESS').is_file() or not (stage/'_VERIFIED').is_file() or read(stage/'training-exit.json')['exit_code']!=0:raise ValueError('Source comparison or continuation incomplete')
+    old=read(source/'report.json');verified=read(stage/'verification.json');plan=read(stage/'plan.json')
+    if old['metadata_sha256']!='107615966db10af979ce667a70cd36cfc13b46259b65dad297f99f82f5150081' or sha(source/'metadata.json')!=old['metadata_sha256']:raise ValueError('12k source comparison changed')
+    if verified['step']!=20000 or not all(verified[k] for k in ['finite_training_and_validation_metrics','finite_model_ema_optimizer','exported_model_reloaded']):raise ValueError('20k checkpoint unverified')
+    if sha(source/'private-metadata.json')!=(source/'private-metadata.sha256').read_text():raise ValueError('Source generation metadata changed')
+    d=copy.deepcopy(read(source/'private-metadata.json'))
+    if sha(root/'evaluation-plan.json')!=PLAN_SHA or d['frozen_evaluation_plan_sha256']!=PLAN_SHA:raise ValueError('Frozen evaluation prompts changed')
+    d['models']['baseline']=dict(old['models']['pilot'],label='YECS pilot · 12,000 steps')
+    d['assets']['baseline']=copy.deepcopy(d['assets']['pilot'])
+    d['models']['pilot']=dict(d['models']['baseline'],step=20000,label='YECS continuation · 20,000 steps',checkpoint_sha256=verified['checkpoint_sha256'],variant='Same 6h YECS plus 2h Yoruba replay; 8000 additional supervised steps from 12000')
+    d['assets']['pilot']['checkpoint']=str(stage/'run/checkpoint_00020000.pt')
+    for arm in ARMS:
+        for k,h in [('checkpoint','checkpoint_sha256'),('tokenizer','tokenizer_sha256'),('teacher','teacher_config_sha256')]:
+            if sha(d['assets'][arm][k])!=d['models'][arm][h]:raise ValueError('Comparison inference asset changed')
+    if plan['manifest_sha256']['validation']!=d['models']['baseline']['validation_manifest_sha256'] or plan['manifest_sha256']['train']!=d['models']['baseline']['training_manifest_sha256']:raise ValueError('Training data changed between checkpoints')
+    (out/'audio').mkdir(parents=True,exist_ok=False)
+    for r in list(d['references'].values())+list(d['voices'].values()):
+        if sha(source/r['audio'])!=r['sha256']:raise ValueError('Reference changed')
+        shutil.copyfile(source/r['audio'],out/r['audio'])
+    for shard in range(6):
+        if not (source/('_SUCCESS-'+str(shard+6))).is_file():raise ValueError('Missing 12k audio shard')
+        result=read(source/('results-'+str(shard+6)+'.json'))
+        for r in result:
+            if r['language']!='pilot' or not r['input_id'].startswith('pilot-') or sha(source/r['audio'])!=r['sha256']:raise ValueError('12k baseline identity mismatch')
+            filename='audio/baseline-'+r['input_id'][6:]+'-'+r['weights']+'-'+str(r['seed'])+'.wav'
+            shutil.copyfile(source/r['audio'],out/filename)
+            r.update(audio=filename,language='baseline',input_id='baseline-'+r['input_id'][6:])
+        write(out/('results-'+str(shard)+'.json'),result);(out/('_SUCCESS-'+str(shard))).touch()
+    d.update(pack_id='yoruba-yecs-12000-20000-v1',training_stage='continuation-20000',comparison_source_pack=old['pack_id'],comparison_source_metadata_sha256=old['metadata_sha256'],reused_baseline_outputs=96,new_outputs_expected=96)
+    write(out/'private-metadata.json',d);(out/'private-metadata.sha256').write_text(sha(out/'private-metadata.json'))
+    print(json.dumps({'new_outputs':96,'reused_12000_outputs':96,'frozen_prompt_count':len(d['prompts']),'models':d['models']}),flush=True)
 def collect(out):
     import numpy as np,soundfile as sf
     out=Path(out);d=read(out/'private-metadata.json')
@@ -84,9 +117,10 @@ def collect(out):
         a,sr=sf.read(out/r['audio'],dtype='float32')
         if not len(a) or not np.isfinite(a).all() or not np.any(a) or sr!=r['sample_rate']:raise ValueError('Invalid audio')
         files.add(r['audio'])
-    pilot_plan=read(out.parent/'pilot/plan.json')
+    training_stage=d.get('training_stage','pilot')
+    pilot_plan=read(out.parent/training_stage/'plan.json')
     d['models']['pilot'].update(validation_manifest_sha256=pilot_plan['manifest_sha256']['validation'],training_manifest_sha256=pilot_plan['manifest_sha256']['train'])
-    d['pilot_training_plan_sha256']=sha(out.parent/'pilot/plan.json');d['generation_metadata_sha256']=sha(out/'private-metadata.json')
+    d['pilot_training_plan_sha256']=sha(out.parent/training_stage/'plan.json');d['generation_metadata_sha256']=sha(out/'private-metadata.json')
     del d['assets'];d['voices']={a:{k:v for k,v in r.items() if k!='source_path'} for a,r in d['voices'].items()}
     write(out/'metadata.json',d);report=dict(d,metadata_sha256=sha(out/'metadata.json'),results=results,generated_outputs=192,single_chunk_outputs=192,duration_caps=sum(r['capped'] for r in results))
     write(out/'report.json',report)
@@ -94,7 +128,8 @@ def collect(out):
         for name in sorted(files|{'metadata.json','report.json'}):z.write(out/name,name)
     (out/'_SUCCESS').touch();print(json.dumps({'outputs':192,'caps':report['duration_caps'],'metadata_sha256':report['metadata_sha256'],'zip_bytes':out.with_suffix('.zip').stat().st_size}),flush=True)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--root',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--mode',choices=['prepare','generate','collect'],required=True);p.add_argument('--shard',type=int,choices=range(12));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--mode',choices=['prepare','prepare-20000','generate','collect'],required=True);p.add_argument('--shard',type=int,choices=range(12));a=p.parse_args()
     if a.mode=='prepare':prepare(a.root,a.out)
+    elif a.mode=='prepare-20000':prepare_20000(a.root,a.out)
     elif a.mode=='generate':generate(a.out,a.shard)
     else:collect(a.out)
